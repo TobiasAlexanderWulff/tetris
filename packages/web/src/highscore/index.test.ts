@@ -37,6 +37,14 @@ describe('highscore API', () => {
     expect(list[1]!.score).toBe(100);
   });
 
+  it('distinguishes a faster tie at rank one from a new best score', () => {
+    expect(maybeSubmit({ ...base, score: 120 }).personalBest).toBe(true);
+    const tie = maybeSubmit({ ...base, score: 120, durationMs: 900 });
+    expect(tie).toMatchObject({ rank: 1, personalBest: false });
+    expect(tie.entryId).toBe(getHighscores('marathon')[0]!.id);
+    expect(maybeSubmit({ ...base, score: 121 }).personalBest).toBe(true);
+  });
+
   it('respects per-mode limit and rejects when out of range', () => {
     maybeSubmit({ ...base, score: 300 });
     maybeSubmit({ ...base, score: 200 });

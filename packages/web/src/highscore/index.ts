@@ -10,6 +10,13 @@ import { compareEntries, isValidNewEntry, sanitizeNewEntry, cap } from './rankin
 import { CURRENT_VERSION, migrateArray } from './migrations';
 import { createLocalStorageStorage } from './storage.local';
 import type { HighscoreStorage } from './storage';
+import { validateEntries } from './manifest';
+import {
+  prepareImport,
+  type ImportPreview,
+  type ImportResult,
+  type ImportStrategy,
+} from './transfer';
 
 let storage: HighscoreStorage | null = null;
 
@@ -28,6 +35,7 @@ export function initHighscores(opts?: {
   storage = createLocalStorageStorage({ limit: opts?.limit, prefix: opts?.prefix });
 }
 
+/** Lazily initialize storage for callers outside the game host. */
 function ensureInit(): HighscoreStorage {
   if (!storage) initHighscores();
   return storage!;
@@ -38,10 +46,7 @@ function ensureInit(): HighscoreStorage {
  */
 export function getHighscores(mode: string): HighscoreEntry[] {
   const s = ensureInit();
-  const raw = s.read(mode);
-  const migrated = migrateArray(raw);
-  // Sorting after migration guarantees deterministic order
-  return migrated.sort(compareEntries);
+  return migrateArray(s.read(mode));
 }
 
 /**
@@ -59,97 +64,80 @@ export function maybeSubmit(entry: NewHighscoreEntry): MaybeSubmitResult {
     timestamp: Date.now(),
     version: HIGHSCORE_VERSION,
   };
-  const existing = getHighscores(clean.mode);
-  const combined = existing.concat(full).sort(compareEntries);
-  const limit = s.getLimit();
-  const capped = cap(combined, limit);
-  s.write(clean.mode, capped);
-  const rank = combined.findIndex((e) => e.id === id) + 1;
-  const added = rank > 0 && rank <= limit;
-  return added ? { added, rank } : { added: false };
-}
-
-/** Clear highscores for a mode or all modes (when omitted). */
-export function clearHighscores(mode?: string): void {
-  const s = ensureInit();
-  s.clear(mode);
-}
-
-/**
- * Export all highscores as a JSON string manifest.
- */
-export function exportHighscores(): string {
-  const s = ensureInit();
-  const all = s.readAll();
-  const normalized: Record<string, HighscoreEntry[]> = {};
-  for (const [mode, arr] of Object.entries(all)) {
-    normalized[mode] = migrateArray(arr).sort(compareEntries);
+  try {
+    const existing = validateEntries(clean.mode, s.readStrict(clean.mode));
+    const ranked = cap([...existing, full].sort(compareEntries), s.getLimit());
+    const rank = ranked.indexOf(full) + 1;
+    if (!rank) return { added: false };
+    s.write(clean.mode, ranked);
+    return {
+      added: true,
+      rank,
+      entryId: full.id,
+      personalBest: full.score > 0 && existing.every((row) => row.score < full.score),
+    };
+  } catch (error) {
+    return {
+      added: false,
+      error: error instanceof Error ? error.message : 'Score could not be saved.',
+    };
   }
+}
+
+/** Report whether all requested leaderboards were removed. */
+export function clearHighscores(mode?: string): { ok: true } | { ok: false; error: string } {
+  try {
+    ensureInit().clear(mode);
+    return { ok: true };
+  } catch (error) {
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : 'Could not clear highscores.',
+    };
+  }
+}
+
+/** Export a complete manifest or throw if a stored list cannot be read safely. */
+export function exportHighscores(): string {
+  const all = ensureInit().readAll();
   const manifest: ImportManifest = {
     version: CURRENT_VERSION,
     generatedAt: Date.now(),
-    modes: normalized,
+    modes: Object.fromEntries(
+      Object.entries(all).map(([mode, rows]) => [
+        mode,
+        validateEntries(mode, rows).sort(compareEntries),
+      ]),
+    ),
   };
   return JSON.stringify(manifest);
 }
 
-/**
- * Import highscores from a JSON manifest string.
- *
- * - strategy 'merge' (default): combine with existing, de-duplicate by id,
- *   sort and cap per-mode.
- * - strategy 'replace': overwrite each provided mode.
- */
-export function importHighscores(
-  json: string,
-  strategy: 'merge' | 'replace' = 'merge',
-): { ok: boolean; errors: string[]; imported: number } {
-  const s = ensureInit();
-  const errors: string[] = [];
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(json);
-  } catch (e) {
-    return { ok: false, errors: ['Invalid JSON'], imported: 0 };
-  }
-  if (!isManifestShape(parsed)) {
-    return { ok: false, errors: ['Invalid manifest shape'], imported: 0 };
-  }
-  // Accept other versions by migrating entries; version field is informational here.
-  let imported = 0;
-  for (const [mode, arr] of Object.entries(parsed.modes)) {
-    const migrated = migrateArray(Array.isArray(arr) ? arr : []);
-    imported += migrated.length;
-    if (strategy === 'replace') {
-      s.write(mode, cap(migrated.sort(compareEntries), s.getLimit()));
-    } else {
-      // merge: by id de-dup
-      const existing = getHighscores(mode);
-      const map = new Map<string, HighscoreEntry>();
-      for (const e of existing) map.set(e.id, e);
-      for (const e of migrated) map.set(e.id, e);
-      const merged = Array.from(map.values()).sort(compareEntries);
-      s.write(mode, cap(merged, s.getLimit()));
-    }
-  }
-  return { ok: true, errors, imported };
+/** Preview changes without writing, for interactive imports. */
+export function previewHighscores(json: string): ImportPreview {
+  return prepareImport(ensureInit(), json);
 }
 
+/** Validate and immediately apply a manifest, merging by default. */
+export function importHighscores(json: string, strategy: ImportStrategy = 'merge'): ImportResult {
+  const preview = previewHighscores(json);
+  return preview.ok ? preview.apply(strategy) : preview;
+}
+
+/** Fallback identifier for browsers without crypto.randomUUID. */
 function fallbackId(): string {
-  const rnd = () => Math.floor(Math.random() * 0xffffffff).toString(16).padStart(8, '0');
+  const rnd = () =>
+    Math.floor(Math.random() * 0xffffffff)
+      .toString(16)
+      .padStart(8, '0');
   return `hs-${Date.now().toString(16)}-${rnd()}-${rnd()}`;
 }
 
+/** Generate an ID once for a newly submitted run. */
 function getRandomUUID(): string {
   const c = (globalThis as { crypto?: { randomUUID?: () => string } }).crypto;
   if (c && typeof c.randomUUID === 'function') return c.randomUUID();
   return fallbackId();
-}
-
-function isManifestShape(x: unknown): x is { modes: Record<string, unknown> } {
-  if (!x || typeof x !== 'object') return false;
-  const maybeModes = (x as Record<string, unknown>)['modes'];
-  return !!maybeModes && typeof maybeModes === 'object';
 }
 
 // Re-exports to ease single-point imports for consumers

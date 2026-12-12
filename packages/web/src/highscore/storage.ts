@@ -3,12 +3,14 @@ import type { HighscoreEntry } from './types';
 /**
  * Abstraction for reading and writing highscores per mode.
  *
- * Implementations should be resilient to malformed data and avoid throwing
- * on read paths. Write paths may log warnings on failure (e.g. quota).
+ * Only display reads fall back to empty arrays. All other operations throw
+ * on failure so callers can distinguish errors from an empty leaderboard.
  */
 export interface HighscoreStorage {
   /** Read entries for a single mode. Never throws; returns [] on error/missing. */
   read(mode: string): HighscoreEntry[];
+  /** Load an entire mode for an update, throwing on corrupt JSON or denied access. */
+  readStrict(mode: string): HighscoreEntry[];
   /** Persist entries for a single mode (implementation may cap by limit). */
   write(mode: string, entries: HighscoreEntry[]): void;
   /** Read all modes under the storage namespace. */

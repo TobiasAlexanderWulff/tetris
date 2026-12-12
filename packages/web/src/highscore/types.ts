@@ -25,7 +25,7 @@ export interface NewHighscoreEntry {
   lines: number;
   /** Final level reached. */
   level: number;
-  /** Duration of the run in milliseconds. */
+  /** Active play time in ms for new runs. Previous scores keep their original duration. */
   durationMs: number;
   /** Game mode bucket, e.g. 'marathon'. */
   mode: HighscoreMode;
@@ -53,6 +53,12 @@ export interface MaybeSubmitResult {
   added: boolean;
   /** 1-based rank of the new entry, if added. */
   rank?: number;
+  /** ID used to mark this exact row when it is visible in the results. */
+  entryId?: string;
+  /** True only when the score itself exceeds the previous best for this mode. */
+  personalBest?: boolean;
+  /** Storage failure, distinct from a score below the ranking cutoff. */
+  error?: string;
 }
 
 /**

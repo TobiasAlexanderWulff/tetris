@@ -1,103 +1,113 @@
 import { cap } from './ranking';
-import type { HighscoreEntry } from './types';
-import { DEFAULT_PREFIX } from './storage';
+import { DEFAULT_PREFIX, type HighscoreStorage } from './storage';
 
 /**
- * Create a localStorage-backed HighscoreStorage implementation.
- *
- * Data is stored under `${prefix}.${mode}` keys as JSON arrays.
- * All read operations are fail-safe and return empty arrays on errors.
+ * Store one JSON array per mode. Display reads tolerate corrupt storage, while
+ * mutations and backups must distinguish missing keys from unreadable ones.
  */
 export function createLocalStorageStorage(opts?: {
   prefix?: string;
   limit?: number;
-}): {
-  read: (mode: string) => HighscoreEntry[];
-  write: (mode: string, entries: HighscoreEntry[]) => void;
-  readAll: () => Record<string, HighscoreEntry[]>;
-  writeAll: (data: Record<string, HighscoreEntry[]>) => void;
-  clear: (mode?: string) => void;
-  getLimit: () => number;
-  setLimit: (n: number) => void;
-} {
-  let prefix = (opts?.prefix || DEFAULT_PREFIX).trim();
-  if (!prefix) prefix = DEFAULT_PREFIX;
-  let limit = Number.isFinite(opts?.limit) && (opts!.limit as number) > 0 ? (opts!.limit as number) : 50;
+}): HighscoreStorage {
+  const prefix = (opts?.prefix?.trim() || DEFAULT_PREFIX) + '.';
+  let limit = 50;
+  if (opts?.limit !== undefined) setLimit(opts.limit);
 
-  const keyFor = (mode: string) => `${prefix}.${(mode || '').trim()}`;
-
-  const safeParse = (raw: string | null): HighscoreEntry[] => {
-    if (!raw) return [];
-    try {
-      const v = JSON.parse(raw);
-      return Array.isArray(v) ? (v as HighscoreEntry[]) : [];
-    } catch {
-      return [];
-    }
-  };
-
-  const read = (mode: string): HighscoreEntry[] => {
-    try {
-      return safeParse(window.localStorage.getItem(keyFor(mode)));
-    } catch {
-      return [];
-    }
-  };
-
-  const write = (mode: string, entries: HighscoreEntry[]): void => {
-    const arr = Array.isArray(entries) ? entries : [];
-    const toSave = cap(arr, limit);
-    try {
-      window.localStorage.setItem(keyFor(mode), JSON.stringify(toSave));
-    } catch (err) {
-      // Quota exceeded or storage disabled
-      console.warn('[highscore] Failed to write localStorage:', err);
-    }
-  };
-
-  const readAll = (): Record<string, HighscoreEntry[]> => {
-    const res: Record<string, HighscoreEntry[]> = {};
+  /** List only keys owned by this leaderboard, before any removals. */
+  function modes(): string[] {
+    const found: string[] = [];
     try {
       for (let i = 0; i < window.localStorage.length; i++) {
-        const k = window.localStorage.key(i);
-        if (!k || !k.startsWith(prefix + '.')) continue;
-        const mode = k.slice(prefix.length + 1);
-        res[mode] = safeParse(window.localStorage.getItem(k));
+        const key = window.localStorage.key(i);
+        if (key?.startsWith(prefix)) found.push(key.slice(prefix.length));
       }
     } catch {
-      // ignore and return what we have
+      throw new Error('Cannot access highscore storage. Check browser permissions.');
     }
-    return res;
-  };
+    return found;
+  }
 
-  const writeAll = (data: Record<string, HighscoreEntry[]>): void => {
-    for (const [mode, entries] of Object.entries(data || {})) {
-      write(mode, entries);
-    }
-  };
-
-  const clear = (mode?: string): void => {
+  /** Only a missing key represents an empty leaderboard. */
+  function readStrict(mode: string) {
     try {
-      if (mode) {
-        window.localStorage.removeItem(keyFor(mode));
-      } else {
-        const keys: string[] = [];
-        for (let i = 0; i < window.localStorage.length; i++) {
-          const k = window.localStorage.key(i);
-          if (k && k.startsWith(prefix + '.')) keys.push(k);
-        }
-        for (const k of keys) window.localStorage.removeItem(k);
-      }
+      const raw = window.localStorage.getItem(prefix + mode);
+      if (raw === null) return [];
+      const value: unknown = JSON.parse(raw);
+      if (Array.isArray(value)) return value;
     } catch {
-      // ignore
+      // Invalid JSON and an inaccessible key must both prevent overwrites.
     }
+    throw new Error(`Cannot read saved highscores for ${mode}.`);
+  }
+
+  /** Apply a batch, attempting to restore exact originals on a later failure. */
+  function apply(changes: [string, string | null][]): void {
+    const previous: [string, string | null][] = [];
+    for (const [mode, value] of changes) {
+      const key = prefix + mode;
+      try {
+        const before = window.localStorage.getItem(key);
+        if (before === value) continue;
+        store(key, value);
+        previous.push([mode, before]);
+      } catch {
+        const failed: string[] = [];
+        for (const [changed, original] of previous.reverse()) {
+          try {
+            store(prefix + changed, original);
+          } catch {
+            failed.push(changed);
+          }
+        }
+        const warning = failed.length ? ` Could not restore ${failed.join(', ')}.` : '';
+        throw new Error(
+          `Cannot ${value === null ? 'clear' : 'save'} highscores for ${mode}. Check storage space and permissions.${warning}`,
+        );
+      }
+    }
+  }
+
+  return {
+    /** Use an empty fallback only for display. */
+    read(mode) {
+      try {
+        return readStrict(mode);
+      } catch {
+        return [];
+      }
+    },
+    readStrict,
+    /** Require a complete set for export. */
+    readAll() {
+      return Object.fromEntries(modes().map((mode) => [mode, readStrict(mode)]));
+    },
+    /** Persist a single ranked table. */
+    write(mode, entries) {
+      apply([[mode, JSON.stringify(cap(entries, limit))]]);
+    },
+    /** Serialize every table before changing the first key. */
+    writeAll(data) {
+      apply(
+        Object.entries(data).map(([mode, entries]) => [mode, JSON.stringify(cap(entries, limit))]),
+      );
+    },
+    /** Preserve unrelated localStorage keys. */
+    clear(mode) {
+      apply((mode === undefined ? modes() : [mode]).map((name) => [name, null]));
+    },
+    /** Get the number of entries retained per mode. */
+    getLimit: () => limit,
+    setLimit,
   };
 
-  const getLimit = () => limit;
-  const setLimit = (n: number) => {
-    if (Number.isFinite(n) && n > 0) limit = Math.floor(n);
-  };
-
-  return { read, write, readAll, writeAll, clear, getLimit, setLimit };
+  /** Accept only usable leaderboard sizes. */
+  function setLimit(n: number) {
+    if (Number.isFinite(n) && n >= 1) limit = Math.floor(n);
+  }
 }
 
+/** Restore an absent key by removing it, or store its exact serialized value. */
+function store(key: string, value: string | null): void {
+  if (value === null) window.localStorage.removeItem(key);
+  else window.localStorage.setItem(key, value);
+}
