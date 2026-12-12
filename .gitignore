@@ -9,3 +9,4 @@ coverage/
 .tmp_music_build
 .vscode/
 .superpowers/
+/output/playwright/

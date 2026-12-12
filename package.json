@@ -11,6 +11,8 @@
     "dev": "pnpm --filter @tetris/web dev",
     "build": "pnpm --filter @tetris/web build && pnpm --filter @tetris/core build",
     "preview": "pnpm --filter @tetris/web preview",
+    "check": "pnpm run lint && pnpm run typecheck && pnpm test && pnpm run build",
+    "test:browser": "pnpm --filter @tetris/web test:browser",
     "typecheck": "pnpm --filter @tetris/core typecheck && pnpm --filter @tetris/web typecheck",
     "lint": "pnpm --filter @tetris/core lint && pnpm --filter @tetris/web lint",
     "format": "pnpm --filter @tetris/core format && pnpm --filter @tetris/web format",

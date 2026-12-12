@@ -8,15 +8,17 @@
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "lint": "eslint \"src/**/*.{ts,tsx}\"",
+    "lint": "eslint playwright.config.ts \"e2e/**/*.ts\" \"src/**/*.{ts,tsx}\"",
     "format": "prettier -w \"src/**/*.{ts,tsx,css}\"",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:browser": "playwright test"
   },
   "dependencies": {
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.0",
     "@tetris/core": "workspace:*",
     "@types/react": "^18.3.3",
     "@types/react-dom": "^18.3.0",
