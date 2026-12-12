@@ -1,5 +1,7 @@
 # Tetris Game — Top‑Level Implementation Plan
 
+> Historical proposal. See the [README](README.md) for setup and the [current arc42 document](docs/architecture/arc42-current.md) for the implemented architecture.
+
 This document outlines the high‑level plan to implement a modern, guideline‑inspired Tetris. It defines the tech stack, architecture, major milestones, testing strategy, and project structure. Detailed work for larger tasks will be captured in dedicated `<TaskName>-Plan.md` files as we execute the plan.
 
 ## 1) Goals & Scope

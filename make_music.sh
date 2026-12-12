@@ -4,6 +4,8 @@ set -euo pipefail
 SR=44100
 DUR_BAR=1.875
 DUR_8TH=0.234375
+# Both paths are relative to the working directory. Use a fresh directory as
+# described in docs/quality/Music-export.md to keep generated files separate.
 OUT_DIR="packages/web/src/audio/music"
 TMP=".tmp_music_build"
 
@@ -93,12 +95,12 @@ for bar in $(seq 0 31); do
   ffmpeg -loglevel error -y -i "$TMP/menu_pad/pad_mix_${bar}.wav" -filter_complex "volume=0.45" "$TMP/menu_pad/bar_${bar}.wav"
   echo "file '$PWD/$TMP/menu_pad/bar_${bar}.wav'" >> "$TMP/menu_pad_list.txt"
 
-  # Pluck (Square 250ms auf Mittenton +12)
+  # Triangle pluck, 220 ms at one octave above the chord's third.
   mt=$(python3 - <<EOF
 print($t*2)
 EOF
 )
-  # Milder: Triangle, kürzer, Hüllkurve + Lowpass + leiser
+  # Soften the attack and decay, then filter and attenuate.
   mk_tri_note "$mt" "0.22" "$TMP/menu_pluck/p_${bar}.wav"
   ffmpeg -loglevel error -y -i "$TMP/menu_pluck/p_${bar}.wav" \
     -filter_complex "afade=in:st=0:d=0.01,afade=out:st=0.18:d=0.04,lowpass=f=1800,volume=0.20" \

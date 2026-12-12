@@ -1,0 +1,22 @@
+// Externe Schnittstellen der laufenden Web-App. Pfeile zeigen Datenflüsse.
+digraph Kontext {
+  graph [rankdir=LR, bgcolor="#f8fafc", pad=0.25, nodesep=0.37, ranksep=0.44]
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=12,
+        fontcolor="#153448", fillcolor="white", color="#a9c1d1", margin="0.19,0.14"]
+  edge [fontname="DejaVu Sans", fontsize=10, color="#516d80", fontcolor="#344f60", arrowsize=0.7]
+
+  human [label="Spielende", fillcolor="#e2ecfe", color="#92b1e6"]
+  host [label="Statischer Webserver"]
+  app [label="Tetris im Browser\nWeb-App mit Spielengine", fillcolor="#12344c", fontcolor="white", color="#12344c"]
+  store [label="Lokaler Speicher\nlocalStorage"]
+  output [label="Bild und Ton\nDOM, Canvas, Web Audio"]
+  exchange [label="Datenaustausch\nBrowserdialoge, Zwischenablage"]
+
+  {rank=same; human; host}
+  {rank=same; output; store; exchange}
+  human -> app [label="Tastatur, Maus, Touch"]
+  host -> app [label="HTML, JS, CSS, Ogg"]
+  app -> output [label="Spielstand, Effekte, Musik"]
+  app -> store [dir=both, label="Optionen, Rekorde, Hinweis"]
+  app -> exchange [dir=both, label="Highscores als JSON"]
+}

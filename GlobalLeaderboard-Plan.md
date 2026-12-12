@@ -1,5 +1,7 @@
 # Global Leaderboard Plan
 
+> Future idea. Today's leaderboard is local to the browser. See [Back up and restore highscores](README.md#back-up-and-restore-highscores).
+
 ## Goals
 
 - Server-side storage for highscores with a global, public leaderboard.

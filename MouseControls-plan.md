@@ -1,5 +1,7 @@
 # Mouse Controls — Implementation Plan
 
+> Historical proposal. See [Controls and navigation](README.md#controls-and-navigation) and in-game **Help** for the current mouse controls.
+
 ## Goals
 
 - Provide a mouse-only input scheme alongside existing keyboard input.

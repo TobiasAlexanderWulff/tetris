@@ -1,5 +1,7 @@
 # Mobile & Touch Controls — Implementation Plan
 
+> Historical proposal from before touch controls shipped. See [Controls and navigation](README.md#controls-and-navigation) and in-game **Help** for the implemented gestures.
+
 ## Goals
 - Deliver a touch-first control scheme for the Tetris gameplay canvas that feels natural on phones and tablets while coexisting with keyboard and mouse input.
 - Ensure primary menus and overlays (start, pause, settings, help, game over) remain fully operable via tap and accessible focus interactions without requiring a hardware keyboard or mouse.

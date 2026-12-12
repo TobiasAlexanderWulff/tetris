@@ -1,5 +1,7 @@
 # Audio (Music & SFX) — Implementation Plan
 
+> Historical proposal. See the [audio checks](docs/quality/Sound-plan.md) for the current mix and the [music export guide](docs/quality/Music-export.md) for asset generation.
+
 ## Goals
 
 - Deliver clear, polished game audio: responsive SFX and seamless looping music.
