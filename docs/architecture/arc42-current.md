@@ -1,6 +1,6 @@
 # Tetris · Aktuelle Architektur nach arc42
 
-**12. Dezember 2026 · lokaler Stand auf `dev` nach der ersten Qualitätsrunde** · [Abnahme](../quality/Documentation-plan.md) · [Ursprüngliche Architektur bei 1f317df](arc42.md) · [Inventur](../inventory/2026-12-12.md)
+**12. Dezember 2026 · `dev` bei `e7d0df0` nach der ersten Qualitätsrunde** · [Abnahme](../quality/Documentation-plan.md) · [Ursprüngliche Architektur bei 1f317df](arc42.md) · [Inventur](../inventory/2026-12-12.md)
 
 Wer eine Spielregel ändert, beginnt in der [Engine](../../packages/core/src/game/engine.ts). Wer wissen will, wie ein Spielzug auf dem Bildschirm, im Ton und in der Rangliste ankommt, folgt dem [Ablauf eines Hard Drops](#6-laufzeitsicht).
 
@@ -118,7 +118,7 @@ Die [Sortierung](../../packages/web/src/highscore/ranking.ts) bevorzugt mehr Pun
 
 - Browserprofil, Protokoll, Host und Port bestimmen den Zugriff auf lokale Daten. Gleichzeitige Schreibzugriffe oder ein Tab-Absturz können eine [Wiederherstellung über mehrere Schlüssel](../quality/Highscores-plan.md) verhindern.
 - Die dekodierten Audiodaten belegen bei 48 kHz rund 44,27 MiB. Die [Messung der Schleifengrenzen](../quality/Music-export.md) lässt die Hörbarkeit offen.
-- Die [Abnahme](../quality/Documentation-plan.md) trennt lokale Ergebnisse von den offenen Prüfungen auf dem Smartphone, beim Hören und auf GitHub.
+- Die [Abnahme](../quality/Documentation-plan.md#5-github-und-offene-abnahme) dokumentiert die Ergebnisse auf GitHub und die noch offenen Prüfungen am Smartphone und beim Hören.
 
 ## 12. Glossar
 

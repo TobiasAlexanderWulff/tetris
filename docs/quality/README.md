@@ -1,10 +1,10 @@
 # Qualitätsprüfung vor v1.0.0
 
-**12. Dezember 2026 · Erste Qualitätsrunde lokal abgeschlossen** · [Abnahmeprotokoll](Documentation-plan.md) · [Aktuelle Architektur nach arc42](../architecture/arc42-current.md)
+**12. Dezember 2026 · Erste Qualitätsrunde auf `dev`** · [Abnahmeprotokoll](Documentation-plan.md) · [Aktuelle Architektur nach arc42](../architecture/arc42-current.md)
 
-Alle sechs Arbeitspakete liegen auf dem lokalen Entwicklungsstand vor. In zwei frischen Kopien mit Node.js 20.20.2 und 24.22.3 bestanden jeweils Lint, Typprüfung, 277 Tests, beide Builds und acht Chromium-Tests. Die beiden Builds lieferten dieselben Dateien. Die separate [Pegelprüfung](Sound-plan.md#messung-wiederholen) bestand alle 13 Schritte.
+Alle sechs Arbeitspakete sind auf `dev` gesichert. In zwei frischen Kopien mit Node.js 20.20.2 und 24.22.3 bestanden jeweils Lint, Typprüfung, 277 Tests, beide Builds und acht Chromium-Tests. Die Build-Ausgaben waren bytegleich. [GitHub Actions](Documentation-plan.md#5-github-und-offene-abnahme) bestätigte den Projektcheck und die acht Chromium-Tests für `e7d0df0`. Die separate lokale [Pegelprüfung](Sound-plan.md#messung-wiederholen) bestand alle 13 Schritte.
 
-**Vor der Freigabe offen** bleiben der GitHub-Lauf mit Build und Browsertests, [Touch-Gesten auf einem Smartphone](Interface-plan.md#tests-und-offene-geräteprüfung) sowie die [Hörprobe mit Kopfhörern und Handylautsprecher](Sound-plan.md#3-abnahme-und-offene-hörprobe). Die Prüfliste unten dient zur Wiederholung am vorgesehenen Release-Stand.
+**Vor der Freigabe offen** bleiben [Touch-Gesten auf einem Smartphone](Interface-plan.md#tests-und-offene-geräteprüfung) und die [Hörprobe mit Kopfhörern und Handylautsprecher](Sound-plan.md#3-abnahme-und-offene-hörprobe). Die Prüfliste unten dient zur Wiederholung am vorgesehenen Release-Stand.
 
 ## Arbeitspakete
 

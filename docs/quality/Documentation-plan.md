@@ -1,12 +1,14 @@
 # Dokumentation und Abnahme
 
-**Arbeitspaket 6 · 12. Dezember 2026 · lokal bestanden** · [Prüfliste](README.md) · [Aktuelle Architektur nach arc42](../architecture/arc42-current.md) · [Ausgangsbefund](Review-1f317df.md)
+**Arbeitspaket 6 · 12. Dezember 2026 · lokal und auf GitHub bestanden** · [Prüfliste](README.md) · [Aktuelle Architektur nach arc42](../architecture/arc42-current.md) · [Ausgangsbefund](Review-1f317df.md)
 
-Die erste Qualitätsrunde ist lokal abgeschlossen. Der aktuelle Stand lässt sich mit beiden geprüften Node-Versionen installieren, bauen und spielen. Der GitHub-Lauf für diese Änderungen und die Prüfungen am echten Gerät stehen aus. Die Paketversionen bleiben bei `0.1.0`. Über die Freigabe als `v1.0.0` ist noch zu entscheiden.
+Die Qualitätsrunde hat die lokalen Prüfungen und den [GitHub-Lauf für `e7d0df0`](https://github.com/TobiasAlexanderWulff/tetris/actions/runs/49017215298) bestanden. Die Prüfung am Smartphone und die Hörproben stehen aus. Die Paketversionen bleiben bei `0.1.0`. Über die Freigabe als `v1.0.0` ist noch zu entscheiden.
 
 ## 1. Welcher Stand geprüft wurde
 
-Ausgangspunkt war der lokale Entwicklungszweig `dev` auf Basis von `1f317df68054134380a7eaefdc42742d808d84ff`. Zwei leere Verzeichnisse erhielten die versionierten und die neuen, nicht ignorierten Projektdateien einschließlich der lokalen Änderungen. Beide Kopien starteten ohne Git-Verzeichnis, installierte Abhängigkeiten oder Build-Ausgaben. Ein Checkout allein dieses Commits würde die Qualitätsrunde auslassen.
+Ausgangspunkt war der lokale Entwicklungszweig `dev` auf Basis von `1f317df68054134380a7eaefdc42742d808d84ff`. Zwei leere Verzeichnisse erhielten die versionierten und die neuen, nicht ignorierten Projektdateien einschließlich der lokalen Änderungen. Beide Kopien starteten ohne Git-Verzeichnis, installierte Abhängigkeiten oder Build-Ausgaben.
+
+Die [sieben Commits der Qualitätsrunde](https://github.com/TobiasAlexanderWulff/tetris/compare/1f317df68054134380a7eaefdc42742d808d84ff...e7d0df0a8e73eb98e1656f62f447d094fc6a14a9) sichern diesen Stand auf `dev`. Bei jedem der fünf Code-Commits bestanden die Typprüfung und die jeweiligen Tests. Alle 248 Dateien im Git-Archiv von `e7d0df0` stimmten mit den Prüfsummen der Arbeitskopie überein. Aus diesem Archiv bestanden unter Node.js 24.22.3 auch der Projektcheck und alle acht Browsertests. Die Prüfsumme der Build-Ausgaben war identisch.
 
 Die [README](../../README.md) führt von der Installation in die erste Partie. Die [Hilfe](../../packages/web/src/ui/HelpModal.tsx) zeigt die aktive Belegung. Das [aktuelle arc42-Dokument](../architecture/arc42-current.md#6-laufzeitsicht) folgt einem Spielzug bis zur Ausgabe und Wertung. [Inventur](../inventory/2026-12-12.md) und [ursprüngliches arc42-Dokument](../architecture/arc42.md) bleiben als Vergleich erhalten.
 
@@ -73,11 +75,14 @@ find packages/core/dist packages/web/dist -type f -print0 |
 
 ## 5. GitHub und offene Abnahme
 
-Der [erfolgreiche GitHub-Lauf vom 20. Oktober 2026](https://github.com/TobiasAlexanderWulff/tetris/actions/runs/39462742474) gehört zu `1f317df`. Das Protokoll weist Node.js 20.20.2, pnpm 12.14.0, Lint, Typprüfung und 22 Core- sowie 146 Web-Tests aus. Der damalige Workflow endete nach den Tests. Der lokale Lauf mit derselben Node-Version prüft die Kompatibilität, während die Ausführung auf dem GitHub-Runner noch aussteht.
+Der [GitHub-Lauf vom 20. Oktober 2026](https://github.com/TobiasAlexanderWulff/tetris/actions/runs/39462742474) für `1f317df` endete nach Lint, Typprüfung und 168 Tests.
+
+Am 12. Dezember 2026 prüfte [Lauf 37](https://github.com/TobiasAlexanderWulff/tetris/actions/runs/49017215298/job/150770062144) den Commit `e7d0df0a8e73eb98e1656f62f447d094fc6a14a9` auf `dev`. Unter Ubuntu 26.04.1 LTS mit Node.js 20.20.2 und pnpm 12.14.0 bestanden Installation, Lint, Typprüfung, 52 Core-Tests, 225 Web-Tests und beide Builds. Nach der Chromium-Installation bestanden alle acht Browsertests gegen den Produktionsbuild.
+
+**Wartungshinweis.** Der Runner meldete, dass er `actions/cache@v4`, `actions/checkout@v4`, `actions/setup-node@v4` und `pnpm/action-setup@v4` unter Node.js 24 ausführte, obwohl sie Node.js 20 als Laufzeit angeben. Die Projektbefehle liefen unter der im [Workflow](../../.github/workflows/ci.yml) eingestellten Node-Version 20. Die Warnung betrifft die Laufzeit der vier Actions.
 
 | Offen vor der Freigabe | Abnahmekriterium |
 | --- | --- |
-| GitHub Actions | Beim nächsten Push oder Pull Request die Commit-ID abgleichen. Im selben Lauf müssen Installation, Lint, Typprüfung, Tests, Produktionsbuild, Chromium-Installation und Browsertests erfolgreich sein. |
 | [Smartphone](Interface-plan.md#tests-und-offene-geräteprüfung) | Im Hoch- und Querformat mit sichtbarer Browserleiste drehen, verschieben, langsam ziehen, in beide Richtungen wischen und pausieren. Die letzte Reihe bleibt sichtbar. |
 | [Hörprobe](Sound-plan.md#3-abnahme-und-offene-hörprobe) | Mit Kopfhörern und Handylautsprecher mindestens einen Schleifenwechsel hören. Auf Knacken, die Verständlichkeit von Hold sowie schnelle Hard Drops achten. |
 | Release-Stand | Die [gesamte Prüfliste](README.md#wiederholbare-prüfung) am ausgewählten Commit wiederholen und die Ergebnisse einschließlich der Geräte und des CI-Links festhalten. |
