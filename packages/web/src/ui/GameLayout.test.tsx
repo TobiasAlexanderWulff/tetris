@@ -9,7 +9,7 @@ describe('GameLayout', () => {
     cleanup();
   });
 
-  it('renders the desktop playfield without touch controls', () => {
+  it('keeps Pause and its keyboard shortcut available without touch controls', () => {
     render(
       <GameLayout
         canvasRef={createRef<HTMLCanvasElement>()}
@@ -23,7 +23,7 @@ describe('GameLayout', () => {
     );
 
     expect(screen.getByLabelText('game-layout').dataset.touchControls).toBe('false');
-    expect(screen.queryByRole('button', { name: 'Pause game' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Pause game' }).textContent).toContain('Esc');
   });
 
   it('renders a semantic pause button in touch mode', () => {

@@ -9,7 +9,7 @@
 import type { Snapshot, TetrominoId, Vec2 } from '@tetris/core';
 import { TETROMINO_SHAPES } from '@tetris/core';
 import type { Palette } from '../renderer/colors';
-import { colorForCellWithPalette } from '../renderer/colors';
+import { pieceColor } from '../renderer/colors';
 import { computeBoardLayout } from '../renderer/layout';
 
 /** A line flash effect highlighting cleared rows for a short duration. */
@@ -145,10 +145,7 @@ export class EffectScheduler {
           // Draw a scaled overlay of the active piece on top
           const id = eff.id;
           const offs = TETROMINO_SHAPES[id][eff.rotation];
-          const color = colorForCellWithPalette(
-            id === 'I' ? 1 : id === 'O' ? 2 : id === 'T' ? 3 : id === 'S' ? 4 : id === 'Z' ? 5 : id === 'J' ? 6 : 7,
-            palette,
-          );
+          const color = pieceColor(id, palette);
           // Compute visual-space center of the active piece
           let minX = Infinity,
             maxX = -Infinity,

@@ -1,11 +1,9 @@
-import React from 'react';
 import type { TetrominoId } from '@tetris/core';
 import type { Palette } from '../renderer/colors';
 import { PiecePreview } from './PiecePreview';
+import { Icon } from './Icon';
 
-/**
- * HoldBox renders the held tetromino and indicates when hold is blocked.
- */
+/** Keep the same slot for the empty, available and locked hold states. */
 export function HoldBox({
   hold,
   canHold,
@@ -15,16 +13,24 @@ export function HoldBox({
   canHold: boolean;
   palette: Palette;
 }): JSX.Element {
-  const wrap: React.CSSProperties = {
-    display: 'grid',
-    justifyItems: 'center',
-    rowGap: 4,
-  };
   return (
-    <div className="hold-box" style={wrap} aria-label="hold-box">
-      <div style={{ fontSize: 12, opacity: 0.8 }}>HOLD</div>
-      <PiecePreview id={hold} palette={palette} width={52} height={40} dim={!canHold} />
-      {!canHold ? <div style={{ fontSize: 10, opacity: 0.6 }}>Locked</div> : null}
+    <div className="hold-box" aria-label="hold-box">
+      <div className="game-label">
+        Hold
+        {!canHold && (
+          <span className="hold-lock">
+            <Icon name="lock" />
+            Locked
+          </span>
+        )}
+      </div>
+      <div className="hold-slot">
+        {hold ? (
+          <PiecePreview id={hold} palette={palette} dim={!canHold} />
+        ) : (
+          <span aria-label="Empty">–</span>
+        )}
+      </div>
     </div>
   );
 }

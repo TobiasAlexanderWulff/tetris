@@ -1,57 +1,105 @@
-import React from 'react';
+import { type KeyboardEvent, useState } from 'react';
+import { DialogLayer } from './DialogLayer';
+import { SettingsModal } from './SettingsModal';
+import { HelpModal } from './HelpModal';
+import { Icon } from './Icon';
+import { StartTitle } from './StartArt';
+import { TouchOnboarding, useTouchHint } from './TouchOnboarding';
+import '../styles/start.css';
 
-/**
- * StartOverlay prompts the player to start the game.
- *
- * It displays a subtle, semi-transparent overlay with a primary action
- * to begin and supports keyboard activation (Enter/Space).
- */
+/** Actions available before starting the game clock. */
+interface StartProps {
+  onStart: () => void;
+  touch?: boolean;
+  onHighscoresChanged?: () => void;
+}
+
+/** Mount the menu only while the host is waiting for its first start. */
 export function StartOverlay({
   visible,
-  onStart,
-}: {
-  visible: boolean;
-  onStart: () => void;
-}): JSX.Element | null {
-  if (!visible) return null;
-  const overlay: React.CSSProperties = {
-    position: 'absolute',
-    inset: 0,
-    background: 'rgba(0,0,0,0.2)',
-    display: 'grid',
-    placeItems: 'center',
-    padding: 16,
-    boxSizing: 'border-box',
-    color: 'var(--fg, #e2e8f0)',
-  };
-  const textStyle: React.CSSProperties = {
-    appearance: 'none',
-    background: 'transparent',
-    border: 0,
-    color: 'inherit',
-    cursor: 'pointer',
-    fontFamily:
-      'ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica Neue, Arial',
-    fontSize: 18,
-    letterSpacing: 0.5,
-    minHeight: 48,
-    minWidth: 48,
-    opacity: 0.9,
-    padding: '12px 16px',
-    touchAction: 'manipulation',
-  };
+  ...props
+}: StartProps & { visible: boolean }): JSX.Element | null {
+  return visible ? <StartMenu {...props} /> : null;
+}
+
+/** Keep all start shortcuts local to the front page and return focus to the last menu action. */
+function StartMenu({ onStart, touch = false, onHighscoresChanged }: StartProps): JSX.Element {
+  const [page, setPage] = useState<'home' | 'help' | 'settings'>('home');
+  const [focus, setFocus] = useState<'start' | 'help' | 'settings'>('start');
+  const hint = useTouchHint(touch);
+
+  /** A single gesture acknowledges the optional primer and starts the clock. */
+  function begin() {
+    hint.acknowledge();
+    onStart();
+  }
+
+  /** Handle only the focused start button, before the gameplay listener can see the same key. */
+  function shortcut(event: KeyboardEvent<HTMLButtonElement>) {
+    if (!['Enter', 'Space'].includes(event.code) && !['Enter', ' '].includes(event.key)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (
+      event.repeat ||
+      event.nativeEvent.isComposing ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey
+    )
+      return;
+    begin();
+  }
+
+  if (page !== 'home') {
+    /** Restore the menu without starting a round. */
+    const back = () => {
+      setFocus(page);
+      setPage('home');
+    };
+    return page === 'settings' ? (
+      <SettingsModal onClose={back} onHighscoresChanged={onHighscoresChanged} />
+    ) : (
+      <HelpModal onClose={back} />
+    );
+  }
 
   return (
-    <div style={overlay} aria-label="start-overlay" role="dialog" aria-modal="true">
-      <button
-        className="start-prompt"
-        style={textStyle}
-        type="button"
-        aria-label="Start game"
-        onClick={onStart}
-      >
-        Start game
-      </button>
-    </div>
+    <DialogLayer className="start-dialog" label="start-overlay">
+      <div className="start-menu">
+        <div className="start-mode">Marathon</div>
+        <StartTitle />
+        {hint.show && <TouchOnboarding />}
+        <button
+          className="start-prompt overlay-action overlay-action--primary"
+          type="button"
+          aria-label="Start game"
+          data-initial-focus={focus === 'start' || undefined}
+          onKeyDown={shortcut}
+          onClick={begin}
+        >
+          <Icon name="play" />
+          Start game
+        </button>
+        <div className="start-links">
+          <button
+            type="button"
+            data-initial-focus={focus === 'settings' || undefined}
+            onClick={() => setPage('settings')}
+          >
+            <Icon name="settings" />
+            Settings
+          </button>
+          <button
+            type="button"
+            data-initial-focus={focus === 'help' || undefined}
+            onClick={() => setPage('help')}
+          >
+            <Icon name="help" />
+            Help
+          </button>
+        </div>
+      </div>
+    </DialogLayer>
   );
 }

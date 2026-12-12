@@ -11,10 +11,13 @@ describe('PauseOverlay', () => {
     expect(screen.getByLabelText('pause-overlay')).toBeTruthy();
     expect(screen.getByText('Paused')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'resume' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'restart' }));
-    expect(onRestart).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('button', { name: 'open-settings' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'open-help' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'restart' }));
+    expect(onRestart).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(screen.getByText('Cancel'));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm restart' }));
+    expect(onRestart).toHaveBeenCalledTimes(1);
   });
 
   it('renders nothing when not visible', () => {

@@ -5,16 +5,14 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { StartOverlay } from './StartOverlay';
 
 describe('StartOverlay', () => {
-  it('renders when visible with animated prompt', () => {
+  it('offers one focused primary action and two secondary menus', () => {
     const onStart = vi.fn();
     render(<StartOverlay visible={true} onStart={onStart} />);
     expect(screen.getByLabelText('start-overlay')).toBeTruthy();
     const button = screen.getByRole('button', { name: 'Start game' });
-    expect(button.style.appearance).toBe('none');
-    expect(button.style.background).toBe('transparent');
-    expect(['0', '0px']).toContain(button.style.borderWidth);
-    expect(button.style.color).toBe('inherit');
-    expect(button.classList.contains('overlay-action')).toBe(false);
+    expect(document.activeElement).toBe(button);
+    expect(screen.getByRole('button', { name: 'Settings' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Help' })).toBeTruthy();
     fireEvent.click(button);
     expect(onStart).toHaveBeenCalledTimes(1);
   });

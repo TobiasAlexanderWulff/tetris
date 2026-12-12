@@ -1,8 +1,10 @@
 /* @vitest-environment jsdom */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import React from 'react';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import * as host from '../game/GameHost';
 import { GameCanvas } from './GameCanvas';
+import { installCanvasContext } from '../test/canvas';
 
 // Track renders of the next queue to detect per-frame rerenders.
 const nextQueueSpy = vi.hoisted(() => ({ renders: 0 }));
@@ -22,37 +24,25 @@ describe('GameCanvas start interaction', () => {
 
   afterEach(() => {
     cleanup();
+    vi.restoreAllMocks();
   });
 
-  beforeAll(() => {
-    // Minimal 2D context mock for jsdom
-    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-    // @ts-ignore jsdom lacks CanvasRenderingContext2D
-    Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', {
-      configurable: true,
-      value: () => {
-        const ctx = {
-          setTransform: () => {},
-          clearRect: () => {},
-          fillStyle: '#000',
-          fillRect: () => {},
-          strokeStyle: '#000',
-          lineWidth: 1,
-          beginPath: () => {},
-          moveTo: () => {},
-          lineTo: () => {},
-          stroke: () => {},
-          save: () => {},
-          restore: () => {},
-          globalAlpha: 1,
-          getTransform: () => ({ a: 1, d: 1, b: 0, c: 0, e: 0, f: 0 }),
-          translate: () => {},
-          scale: () => {},
-        };
-        (ctx as Record<string, unknown>).canvas = document.createElement('canvas');
-        return ctx as unknown as CanvasRenderingContext2D;
-      },
-    });
+  beforeAll(installCanvasContext);
+
+  it('announces line clears and combos outside the board with animations off', () => {
+    localStorage.setItem('tetris:settings:v1', JSON.stringify({ animations: false }));
+    const engine = host.createDefaultEngine();
+    const subscription = vi.spyOn(engine, 'subscribe');
+    vi.spyOn(host, 'createDefaultEngine').mockReturnValueOnce(engine);
+    render(<GameCanvas />);
+    fireEvent.click(screen.getByLabelText('Start game'));
+
+    const [announce] = subscription.mock.calls[0]!;
+    act(() => announce({ type: 'LinesCleared', count: 2, rows: [18, 19], combo: 1 }));
+
+    const messages = screen.getByText('Double').closest('[aria-live="polite"]');
+    expect(messages?.contains(screen.getByText('Combo x2'))).toBe(true);
+    expect(screen.getByLabelText('board-region').contains(messages)).toBe(false);
   });
 
   it('hides start overlay when the start button is activated', async () => {
@@ -79,7 +69,7 @@ describe('GameCanvas start interaction', () => {
     expect(screen.queryByRole('button', { name: 'Hard drop' })).toBeNull();
   });
 
-  it('restarts immediately from the pause menu without showing the start overlay', async () => {
+  it('restarts immediately after confirmation without showing the start overlay', async () => {
     render(<GameCanvas />);
     fireEvent.click(screen.getByRole('button', { name: 'Start game' }));
     await waitFor(() => {
@@ -89,28 +79,98 @@ describe('GameCanvas start interaction', () => {
     fireEvent.keyDown(window, { code: 'Escape', key: 'Escape' });
     expect(await screen.findByLabelText('pause-overlay')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'restart' }));
+    expect(document.activeElement).toBe(screen.getByText('Cancel'));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm restart' }));
 
     await waitFor(() => {
       expect(screen.queryByLabelText('pause-overlay')).toBeNull();
       expect(screen.queryByLabelText('start-overlay')).toBeNull();
     });
     const hud = screen.getByLabelText('hud');
-    expect(within(hud).getByText('Score:')).toBeTruthy();
+    expect(within(hud).getByText('Score')).toBeTruthy();
     expect(within(hud).getAllByText('0')).toHaveLength(3);
   });
 
-  it('does not rerender the next queue on unchanged preview frames', async () => {
+  it('updates the displayed record after importing and clearing without restarting', () => {
     render(<GameCanvas />);
     fireEvent.click(screen.getByRole('button', { name: 'Start game' }));
-    await waitFor(() => {
-      expect(screen.queryByLabelText('start-overlay')).toBeNull();
+    fireEvent.keyDown(window, { code: 'Escape', key: 'Escape' });
+    fireEvent.click(screen.getByLabelText('open-settings'));
+    fireEvent.click(screen.getByLabelText('import-highscores'));
+    const json = JSON.stringify({
+      modes: { marathon: [{ score: 321, level: 1, lines: 2, durationMs: 2000 }] },
     });
+    fireEvent.change(screen.getByLabelText('Paste highscores JSON'), { target: { value: json } });
+    fireEvent.click(screen.getByText('Preview'));
+    fireEvent.click(screen.getByText('Merge'));
+    const hud = within(screen.getByLabelText('hud'));
+    expect(hud.getByText('321')).toBeTruthy();
 
-    // Let the initial preview state settle, then observe a few frames.
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    fireEvent.click(screen.getByLabelText('clear-highscores'));
+    fireEvent.click(screen.getByText('Cancel'));
+    expect(hud.getByText('321')).toBeTruthy();
+    fireEvent.click(screen.getByLabelText('clear-highscores'));
+    fireEvent.click(screen.getByText('Confirm deletion'));
+    expect(hud.queryByText('Best')).toBeNull();
+    expect(screen.queryByLabelText('pause-overlay')).toBeNull();
+    fireEvent.click(screen.getByLabelText('close-settings'));
+    expect(screen.getByLabelText('pause-overlay')).toBeTruthy();
+  });
+
+  it('changes the rotation rule on the same J without recreating the session', () => {
+    const engine = host.createDefaultEngine({}, 43);
+    const create = vi.spyOn(host, 'createDefaultEngine').mockReturnValueOnce(engine);
+    render(<GameCanvas />);
+    fireEvent.click(screen.getByLabelText('Start game'));
+    expect(engine.getSnapshot().active).toMatchObject({ id: 'J', rotation: 0 });
+
+    for (const enabled of [true, false]) {
+      fireEvent.click(screen.getByLabelText('Pause game'));
+      fireEvent.click(screen.getByLabelText('open-settings'));
+      const control = screen.getByLabelText<HTMLInputElement>('Allow 180° Rotation');
+      fireEvent.click(control);
+      expect(control.checked).toBe(enabled);
+      fireEvent.click(screen.getByLabelText('close-settings'));
+      fireEvent.click(screen.getByLabelText('resume'));
+      engine.enqueueInput({ type: 'Rotate180', at: 0 });
+      act(() => engine.update(17));
+      // Enabling turns 0 into 2. Disabling prevents a second turn back to 0.
+      expect(engine.getSnapshot().active).toMatchObject({ id: 'J', rotation: 2 });
+    }
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+
+  it('draws and reads one snapshot per frame without rerendering unchanged previews', () => {
+    const engine = host.createDefaultEngine();
+    const read = vi.spyOn(engine, 'getSnapshot');
+    vi.spyOn(host, 'createDefaultEngine').mockReturnValueOnce(engine);
+    let time = 0;
+    vi.spyOn(performance, 'now').mockImplementation(() => time);
+    const frames: FrameRequestCallback[] = [];
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) =>
+      frames.push(callback),
+    );
+    render(<GameCanvas />);
+    fireEvent.click(screen.getByLabelText('Start game'));
+
+    /** Drive every subscriber once, leaving new callbacks for the next frame. */
+    function frame() {
+      time += 17;
+      act(() => {
+        for (const callback of frames.splice(0)) callback(time);
+      });
+    }
+
+    frame();
     const baseline = nextQueueSpy.renders;
-    await new Promise((resolve) => setTimeout(resolve, 150));
-
+    read.mockClear();
+    for (let i = 0; i < 120; i++) frame();
     expect(nextQueueSpy.renders).toBe(baseline);
+    expect(read).toHaveBeenCalledTimes(120);
+    expect(frames).toHaveLength(1);
+    fireEvent.keyDown(window, { code: 'ShiftLeft' });
+    frame();
+    expect(nextQueueSpy.renders).toBe(baseline + 1);
+    expect(screen.getByText('Locked')).toBeTruthy();
   });
 });

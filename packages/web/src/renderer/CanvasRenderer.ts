@@ -1,12 +1,12 @@
 import type { Snapshot, Vec2 } from '@tetris/core';
 import { TETROMINO_SHAPES } from '@tetris/core';
 import { computeBoardLayout } from './layout';
-import { colorForCellWithPalette, getPalette, type Palette } from './colors';
+import { pieceColor, colorForCellWithPalette, getPalette, type Palette } from './colors';
 import type { IRenderer } from '../game/types';
 import type { EffectScheduler } from '../effects/Effects';
 
 /**
- * CanvasRenderer draws a Snapshot onto a CanvasRenderingContext2D at 60 FPS.
+ * CanvasRenderer draws the current snapshot at the browser's animation cadence.
  * It handles HiDPI scaling, centering, and minimal batching.
  */
 export class CanvasRenderer implements IRenderer {
@@ -17,12 +17,16 @@ export class CanvasRenderer implements IRenderer {
   private palette: Palette;
   private effects: EffectScheduler | null = null;
 
-  constructor(private readonly canvas: HTMLCanvasElement, palette?: Palette) {
+  /** Bind the canvas, defaulting to the dark palette if none is supplied. */
+  constructor(
+    private readonly canvas: HTMLCanvasElement,
+    palette?: Palette,
+  ) {
     this.ctx = canvas.getContext('2d');
     this.palette = palette ?? getPalette('dark');
   }
 
-  /** Resize the canvas backing store and set DPR transform. */
+  /** Use CSS dimensions for drawing after the host resizes the backing store. */
   resize(width: number, height: number, dpr: number): void {
     this.width = width;
     this.height = height;
@@ -60,17 +64,27 @@ export class CanvasRenderer implements IRenderer {
       ctx.stroke();
     }
 
-    // Cell draw helper
-    const drawCell = (x: number, y: number, color: string, alpha = 1) => {
+    /** Give placed cells a bevel and the projected landing a hollow, contrasting face. */
+    const drawCell = (x: number, y: number, color: string, ghost = false) => {
       if (x < 0 || x >= layout.cols || y < 0 || y >= layout.rows) return;
-      ctx.globalAlpha = alpha;
+      const left = layout.ox + x * layout.cell + 1;
+      const top = layout.oy + y * layout.cell + 1;
+      const size = Math.max(1, layout.cell - 2);
+      const rim = Math.max(1, Math.round(size * 0.09));
       ctx.fillStyle = color;
-      ctx.fillRect(
-        layout.ox + x * layout.cell + 1,
-        layout.oy + y * layout.cell + 1,
-        layout.cell - 2,
-        layout.cell - 2,
-      );
+      ctx.globalAlpha = ghost ? 0.8 : 1;
+      ctx.fillRect(left, top, size, size);
+      if (ghost) {
+        ctx.fillStyle = this.palette.bg;
+        ctx.fillRect(left + rim, top + rim, size - rim * 2, size - rim * 2);
+      } else {
+        ctx.globalAlpha = 0.36;
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(left + 1, top + 1, size - 2, rim);
+        ctx.globalAlpha = 0.22;
+        ctx.fillStyle = '#090724';
+        ctx.fillRect(left + 1, top + size - rim - 1, size - 2, rim);
+      }
       ctx.globalAlpha = 1;
     };
 
@@ -86,7 +100,7 @@ export class CanvasRenderer implements IRenderer {
     // Ghost piece
     if (s.ghost) {
       for (const c of s.ghost as readonly Vec2[]) {
-        if (c.y >= s.bufferRows) drawCell(c.x, c.y - s.bufferRows, this.palette.ghost, 0.35);
+        if (c.y >= s.bufferRows) drawCell(c.x, c.y - s.bufferRows, this.palette.ghost, true);
       }
     }
 
@@ -95,22 +109,7 @@ export class CanvasRenderer implements IRenderer {
       const id = s.active.id;
       const rotation = s.active.rotation as 0 | 1 | 2 | 3;
       const offsets = TETROMINO_SHAPES[id][rotation];
-      const color = colorForCellWithPalette(
-        id === 'I'
-          ? 1
-          : id === 'O'
-          ? 2
-          : id === 'T'
-          ? 3
-          : id === 'S'
-          ? 4
-          : id === 'Z'
-          ? 5
-          : id === 'J'
-          ? 6
-          : 7,
-        this.palette,
-      );
+      const color = pieceColor(id, this.palette);
       for (const c of offsets) {
         const ax = s.active.position.x + c.x;
         const ay = s.active.position.y + c.y;

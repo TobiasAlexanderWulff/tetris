@@ -1,6 +1,8 @@
+import '../styles/settings.css';
 import React from 'react';
 import { useSettings, ARR_MAX_MS, ARR_MIN_MS, DAS_MAX_MS, DAS_MIN_MS } from '../state/settings';
-import { exportHighscores, importHighscores, clearHighscores } from '../highscore';
+import { HighscoreControls } from './HighscoreControls';
+import { GameDialog } from './GameDialog';
 import { ControlsPanel } from './ControlsPanel';
 import { VolumeSlider } from './VolumeSlider';
 
@@ -12,67 +14,84 @@ import { VolumeSlider } from './VolumeSlider';
  * main content becomes scrollable on short viewports while the action
  * row remains visible.
  */
-export function SettingsModal({ onClose }: { onClose: () => void }): JSX.Element {
+export function SettingsModal({
+  onClose,
+  onHighscoresChanged,
+}: {
+  onClose: () => void;
+  onHighscoresChanged?: () => void;
+}): JSX.Element {
   const { settings, setSettings } = useSettings();
-  const overlay: React.CSSProperties = {
-    position: 'absolute',
-    inset: 0,
-    background: 'var(--overlay-bg, rgba(0,0,0,0.7))',
-    display: 'grid',
-    placeItems: 'center',
-    padding: 16,
-    boxSizing: 'border-box',
-    color: 'var(--fg, #e2e8f0)',
-  };
-  const panel: React.CSSProperties = {
-    background: 'var(--panel-bg, rgba(15,15,18,0.96))',
-    padding: 16,
-    borderRadius: 8,
-    fontFamily:
-      'ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica Neue, Arial',
-    minWidth: 0,
-    width: 'min(92vw, 900px)',
-    boxSizing: 'border-box',
-    maxHeight: 'calc(100dvh - 32px)',
-    display: 'flex',
-    flexDirection: 'column',
-    overflow: 'hidden',
-  };
-  const row: React.CSSProperties = {
-    display: 'grid',
-    gridTemplateColumns: '1fr 1fr',
-    gap: 8,
-    marginTop: 8,
-  };
-  const btnRow: React.CSSProperties = {
-    display: 'flex',
-    gap: 8,
-    marginTop: 16,
-    justifyContent: 'flex-end',
-  };
-  const section: React.CSSProperties = { marginTop: 16 };
-  const input: React.CSSProperties = {
-    padding: '6px 8px',
-    background: '#0b1220',
-    borderRadius: 6,
-    color: 'var(--fg, #e2e8f0)',
-  };
-  const btn: React.CSSProperties = {
-    padding: '8px 12px',
-    background: '#334155',
-    borderRadius: 6,
-    cursor: 'pointer',
-  };
-  const content: React.CSSProperties = { flex: '1 1 auto', minHeight: 0, overflowY: 'auto' };
-
   return (
-    <div style={overlay} role="dialog" aria-modal="true" aria-label="settings">
-      <div style={panel}>
-        <div style={{ fontSize: 18, marginBottom: 8 }}>Settings</div>
-        <div style={content} aria-label="settings-content">
+    <GameDialog
+      name="settings"
+      title="Settings"
+      width={900}
+      onDismiss={onClose}
+      actions={
+        <button
+          type="button"
+          className="overlay-action"
+          onClick={onClose}
+          aria-label="close-settings"
+        >
+          Close
+        </button>
+      }
+    >
+      <div className="settings-groups">
+        <section>
           <ControlsPanel />
-          {/* Mouse controls */}
-          <div style={{ ...row, gridTemplateColumns: 'auto 1fr' }}>
+          <h3>Movement</h3>
+          <div className="setting">
+            <div>
+              <label htmlFor="das">DAS (ms)</label>
+              <small id="das-help">Delay before a held direction repeats.</small>
+            </div>
+            <input
+              id="das"
+              aria-describedby="das-help"
+              type="number"
+              min={DAS_MIN_MS}
+              max={DAS_MAX_MS}
+              step={1}
+              value={settings.das}
+              onChange={(e) =>
+                setSettings({ das: clampInt(e.target.value, DAS_MIN_MS, DAS_MAX_MS) })
+              }
+            />
+          </div>
+          <div className="setting">
+            <div>
+              <label htmlFor="arr">ARR (ms)</label>
+              <small id="arr-help">Time between repeated moves.</small>
+            </div>
+            <input
+              id="arr"
+              aria-describedby="arr-help"
+              type="number"
+              min={ARR_MIN_MS}
+              max={ARR_MAX_MS}
+              step={1}
+              value={settings.arr}
+              onChange={(e) =>
+                setSettings({ arr: clampInt(e.target.value, ARR_MIN_MS, ARR_MAX_MS) })
+              }
+            />
+          </div>
+          <div className="setting">
+            <label htmlFor="allow180">Allow 180° Rotation</label>
+            <input
+              id="allow180"
+              type="checkbox"
+              checked={settings.allow180}
+              onChange={(e) => setSettings({ allow180: e.target.checked })}
+            />
+          </div>
+        </section>
+        <section>
+          <h3>Mouse &amp; touch</h3>
+          <div className="setting">
             <label htmlFor="mouseControls">Enable Mouse Controls</label>
             <input
               id="mouseControls"
@@ -83,7 +102,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }): JSX.Element
           </div>
           {settings.mouseControls ? (
             <>
-              <div style={{ ...row, gridTemplateColumns: 'auto 1fr' }}>
+              <div className="setting">
                 <label htmlFor="mouseAutoSens">Auto Mouse Sensitivity</label>
                 <input
                   id="mouseAutoSens"
@@ -104,11 +123,10 @@ export function SettingsModal({ onClose }: { onClose: () => void }): JSX.Element
                 />
               </div>
               {settings.mouseSensitivityPxPerCell !== 'auto' ? (
-                <div style={row}>
+                <div className="setting">
                   <label htmlFor="mouseSens">Mouse Sensitivity (px/cell)</label>
                   <input
                     id="mouseSens"
-                    style={input}
                     type="number"
                     min={4}
                     max={128}
@@ -126,11 +144,10 @@ export function SettingsModal({ onClose }: { onClose: () => void }): JSX.Element
               ) : null}
             </>
           ) : null}
-          <div style={row}>
+          <div className="setting">
             <label htmlFor="touchControlsMode">Touch Controls</label>
             <select
               id="touchControlsMode"
-              style={input}
               value={settings.touchControlsMode}
               onChange={(event: React.ChangeEvent<HTMLSelectElement>) =>
                 setSettings({
@@ -143,50 +160,11 @@ export function SettingsModal({ onClose }: { onClose: () => void }): JSX.Element
               <option value="off">Off</option>
             </select>
           </div>
-          <div style={row}>
-            <label htmlFor="das">DAS (ms)</label>
-            <input
-              id="das"
-              style={input}
-              type="number"
-              min={DAS_MIN_MS}
-              max={DAS_MAX_MS}
-              step={1}
-              value={settings.das}
-              onChange={(e) =>
-                setSettings({ das: clampInt(e.target.value, DAS_MIN_MS, DAS_MAX_MS) })
-              }
-            />
-          </div>
-          <div style={{ ...row, gridTemplateColumns: 'auto 1fr' }}>
-            <label htmlFor="animations">Animations (Juice)</label>
-            <input
-              id="animations"
-              type="checkbox"
-              checked={settings.animations}
-              onChange={(e) => setSettings({ animations: e.target.checked })}
-            />
-          </div>
-          <div style={row}>
-            <label htmlFor="arr">ARR (ms)</label>
-            <input
-              id="arr"
-              style={input}
-              type="number"
-              min={ARR_MIN_MS}
-              max={ARR_MAX_MS}
-              step={1}
-              value={settings.arr}
-              onChange={(e) =>
-                setSettings({ arr: clampInt(e.target.value, ARR_MIN_MS, ARR_MAX_MS) })
-              }
-            />
-          </div>
-          <div style={row}>
+          <h3>Display</h3>
+          <div className="setting">
             <label htmlFor="theme">Theme</label>
             <select
               id="theme"
-              style={input}
               value={settings.theme}
               onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
                 setSettings({
@@ -200,15 +178,16 @@ export function SettingsModal({ onClose }: { onClose: () => void }): JSX.Element
               <option value="color-blind">Color‑blind Friendly</option>
             </select>
           </div>
-          <div style={{ ...row, gridTemplateColumns: 'auto 1fr' }}>
-            <label htmlFor="allow180">Allow 180° Rotation</label>
+          <div className="setting">
+            <label htmlFor="animations">Animations</label>
             <input
-              id="allow180"
+              id="animations"
               type="checkbox"
-              checked={settings.allow180}
-              onChange={(e) => setSettings({ allow180: e.target.checked })}
+              checked={settings.animations}
+              onChange={(e) => setSettings({ animations: e.target.checked })}
             />
           </div>
+          <h3>Sound</h3>
           <VolumeSlider
             id="master"
             label="Master Volume"
@@ -227,7 +206,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }): JSX.Element
             value={settings.audio.sfx}
             onChange={(sfx) => setSettings({ audio: { ...settings.audio, sfx } })}
           />
-          <div style={{ ...row, gridTemplateColumns: 'auto 1fr' }}>
+          <div className="setting">
             <label htmlFor="mute">Mute All</label>
             <input
               id="mute"
@@ -238,60 +217,14 @@ export function SettingsModal({ onClose }: { onClose: () => void }): JSX.Element
               }
             />
           </div>
-          <div style={section}>
-            <div style={{ fontSize: 16, marginBottom: 8 }}>Highscores</div>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <button
-                style={btn}
-                aria-label="export-highscores"
-                onClick={() => {
-                  try {
-                    const data = exportHighscores();
-                    void navigator.clipboard?.writeText?.(data);
-                    alert('Highscores copied to clipboard as JSON.');
-                  } catch (e) {
-                    alert('Failed to export highscores.');
-                  }
-                }}
-              >
-                Export (copy)
-              </button>
-              <button
-                style={btn}
-                aria-label="import-highscores"
-                onClick={() => {
-                  const json = prompt('Paste highscores JSON to import:');
-                  if (!json) return;
-                  const strategy = confirm('OK = Merge, Cancel = Replace') ? 'merge' : 'replace';
-                  const res = importHighscores(json, strategy);
-                  alert(res.ok ? `Imported ${res.imported} entries.` : 'Import failed.');
-                }}
-              >
-                Import
-              </button>
-              <button
-                style={{ ...btn, background: '#7f1d1d' }}
-                aria-label="clear-highscores"
-                onClick={() => {
-                  if (confirm('Clear all highscores? This cannot be undone.')) clearHighscores();
-                }}
-              >
-                Clear All
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <div style={btnRow}>
-          <button type="button" style={btn} onClick={onClose} aria-label="close-settings">
-            Close
-          </button>
-        </div>
+          <HighscoreControls onChange={onHighscoresChanged} />
+        </section>
       </div>
-    </div>
+    </GameDialog>
   );
 }
 
+/** Clamp a numeric setting to its supported range. */
 function clampInt(val: string, min: number, max: number): number {
   const n = Math.floor(Number(val));
   if (Number.isNaN(n)) return min;

@@ -1,41 +1,38 @@
-import React from 'react';
+import { Icon } from './Icon';
 
-/**
- * HUD displays core gameplay metrics: score, level, and total lines.
- * It is designed to be lightweight and update from parent state.
- */
-export function HUD(props: {
+/** Score, record and progression share the same reading order at every viewport size. */
+export function HUD({
+  score,
+  level,
+  lines,
+  pb,
+}: {
   score: number;
   level: number;
   lines: number;
   pb?: number;
 }): JSX.Element {
-  const { score, level, lines, pb } = props;
-  const boxStyle: React.CSSProperties = {
-    fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
-  };
-  const row: React.CSSProperties = { display: 'flex', gap: 8 };
-  const label: React.CSSProperties = { opacity: 0.8 };
-
   return (
-    <div className="hud-panel" style={boxStyle} aria-label="hud">
-      {typeof pb === 'number' ? (
-        <div style={row}>
-          <span style={label}>Highscore:</span>
-          <span>{pb}</span>
+    <div className="hud-panel" aria-label="hud">
+      <div className="hud-score">
+        <span className="game-label">Score</span>
+        <strong data-long={score >= 1000000}>{score}</strong>
+      </div>
+      {pb !== undefined && (
+        <div className="hud-best">
+          <span className="game-label">
+            <Icon name="trophy" /> Best
+          </span>
+          <strong data-long={pb >= 10000000}>{pb}</strong>
         </div>
-      ) : null}
-      <div style={row}>
-        <span style={label}>Score:</span>
-        <span>{score}</span>
+      )}
+      <div>
+        <span className="game-label">Level</span>
+        <strong>{level}</strong>
       </div>
-      <div style={row}>
-        <span style={label}>Level:</span>
-        <span>{level}</span>
-      </div>
-      <div style={row}>
-        <span style={label}>Lines:</span>
-        <span>{lines}</span>
+      <div>
+        <span className="game-label">Lines</span>
+        <strong>{lines}</strong>
       </div>
     </div>
   );

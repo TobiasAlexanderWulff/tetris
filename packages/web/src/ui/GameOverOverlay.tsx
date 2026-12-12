@@ -1,5 +1,7 @@
-import React from 'react';
+import { Icon } from './Icon';
+import '../styles/results.css';
 import type { HighscoreEntry } from '../highscore';
+import { GameDialog } from './GameDialog';
 import { HighscoreTable } from './HighscoreTable';
 
 /**
@@ -14,7 +16,9 @@ export function GameOverOverlay({
   score,
   level,
   lines,
-  newHigh,
+  scoreError,
+  personalBest,
+  entryId,
   rank,
   top,
   onRestart,
@@ -24,116 +28,81 @@ export function GameOverOverlay({
   score: number;
   level: number;
   lines: number;
-  newHigh?: boolean;
+  scoreError?: string;
+  personalBest?: boolean;
+  entryId?: string;
   rank?: number;
   top?: HighscoreEntry[];
   onRestart: () => void;
   onClose?: () => void;
 }): JSX.Element | null {
   if (!visible) return null;
-  const overlay: React.CSSProperties = {
-    position: 'absolute',
-    inset: 0,
-    background: 'var(--overlay-bg, rgba(0,0,0,0.7))',
-    display: 'grid',
-    placeItems: 'center',
-    padding: 16,
-    boxSizing: 'border-box',
-    color: 'var(--fg, #e2e8f0)',
-  };
-  const panel: React.CSSProperties = {
-    background: 'var(--panel-bg, rgba(15,15,18,0.96))',
-    padding: 16,
-    borderRadius: 8,
-    minWidth: 0,
-    width: 'min(92vw, 800px)',
-    boxSizing: 'border-box',
-    maxHeight: 'calc(100dvh - 32px)',
-    display: 'flex',
-    flexDirection: 'column',
-    overflow: 'hidden',
-    fontFamily:
-      'ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica Neue, Arial',
-  };
-  const statRow: React.CSSProperties = { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 };
-  const btn: React.CSSProperties = {
-    padding: '8px 12px',
-    background: '#334155',
-    borderRadius: 6,
-    cursor: 'pointer',
-  };
-  const btnRow: React.CSSProperties = {
-    display: 'flex',
-    gap: 8,
-    marginTop: 16,
-    justifyContent: 'flex-end',
-  };
-  const banner: React.CSSProperties = {
-    background: '#14532d',
-    color: '#ecfdf5',
-    borderRadius: 6,
-    padding: '6px 8px',
-    margin: '8px 0',
-    fontWeight: 600,
-  };
-  const content: React.CSSProperties = {
-    flex: '1 1 auto',
-    minHeight: 0,
-    overflowY: 'auto',
-  };
-
   return (
-    <div style={overlay} role="dialog" aria-modal="true" aria-label="game-over">
-      <div style={panel}>
-        <div style={{ fontSize: 20, fontWeight: 700, marginBottom: 8 }}>Game Over</div>
-        <div style={content} aria-label="game-over-content">
-          {/* Removed duplicate top-line new highscore text */}
-          <div style={statRow}>
-            <div>Score</div>
-            <div>{score}</div>
-            <div>Level</div>
-            <div>{level}</div>
-            <div>Lines</div>
-            <div>{lines}</div>
-          </div>
-          {/* Removed compact Top Scores list in favor of table below */}
-          {newHigh ? (
-            <div style={banner} aria-label="new-highscore">
-              Score ranked{typeof rank === 'number' ? ` #${rank}` : ''}!
-            </div>
-          ) : null}
-
-          {top && top.length ? (
-            <div style={{ marginTop: 8 }}>
-              <div style={{ fontSize: 14, opacity: 0.9, marginBottom: 4 }}>Top Highscores</div>
-              <HighscoreTable entries={top} max={10} />
-            </div>
-          ) : null}
-        </div>
-
-        <div style={btnRow}>
+    <GameDialog
+      name="game-over"
+      title="Game Over"
+      width={600}
+      onDismiss={onClose}
+      scrollableByKeyboard
+      actions={
+        <>
           <button
             type="button"
-            className="overlay-action"
-            style={{ ...btn, background: '#475569' }}
+            className="overlay-action overlay-action--primary"
             onClick={onRestart}
             aria-label="restart"
           >
+            <Icon name="restart" />
             Restart
           </button>
-          {onClose ? (
+          {onClose && (
             <button
               type="button"
               className="overlay-action"
-              style={btn}
               onClick={onClose}
               aria-label="close-game-over"
             >
               Close
             </button>
-          ) : null}
+          )}
+        </>
+      }
+    >
+      <div className="result-stats">
+        <div>
+          <span className="game-label">Score</span>
+          <strong>{score}</strong>
+        </div>
+        <div>
+          <span className="game-label">Level</span>
+          <strong>{level}</strong>
+        </div>
+        <div>
+          <span className="game-label">Lines</span>
+          <strong>{lines}</strong>
         </div>
       </div>
-    </div>
+      {scoreError ? (
+        <p role="alert">Score not saved. {scoreError}</p>
+      ) : (
+        rank !== undefined && (
+          <div className="result-rank" aria-label="result-rank">
+            {personalBest && (
+              <strong aria-label="new-highscore">
+                <Icon name="trophy" />
+                Personal best
+              </strong>
+            )}
+            <span>Rank #{rank}</span>
+          </div>
+        )
+      )}
+      {top && top.length > 0 && (
+        <>
+          <h3 className="game-label">Top highscores</h3>
+          <HighscoreTable entries={top} currentId={scoreError ? undefined : entryId} max={10} />
+        </>
+      )}
+    </GameDialog>
   );
 }

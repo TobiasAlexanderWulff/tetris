@@ -2,12 +2,17 @@
 import { describe, it, expect } from 'vitest';
 import React from 'react';
 import { render, screen, within } from '@testing-library/react';
+import { SettingsProvider } from '../state/settings';
 import { HelpModal } from './HelpModal';
 
 describe('HelpModal', () => {
   it('renders controls and can close', () => {
     const onClose = () => {};
-    render(<HelpModal onClose={onClose} />);
+    render(
+      <SettingsProvider>
+        <HelpModal onClose={onClose} />
+      </SettingsProvider>,
+    );
     expect(screen.getByLabelText('help')).toBeTruthy();
     expect(screen.getByText('Controls')).toBeTruthy();
     expect(screen.getByText('Touch Controls')).toBeTruthy();
@@ -24,7 +29,11 @@ describe('HelpModal', () => {
 
   it('constrains height and scrolls content', () => {
     const onClose = () => {};
-    const { container } = render(<HelpModal onClose={onClose} />);
+    const { container } = render(
+      <SettingsProvider>
+        <HelpModal onClose={onClose} />
+      </SettingsProvider>,
+    );
     const content = within(container).getByLabelText('help-content') as HTMLElement;
     expect(content).toBeTruthy();
     expect(content.style.overflowY === 'auto' || content.style.overflowY === 'scroll').toBe(true);

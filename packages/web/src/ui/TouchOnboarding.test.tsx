@@ -1,36 +1,50 @@
 /* @vitest-environment jsdom */
-import React from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { TouchOnboarding } from './TouchOnboarding';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { StartOverlay } from './StartOverlay';
 
-describe('TouchOnboarding', () => {
-  beforeEach(() => {
-    localStorage.clear();
-  });
-
+describe('Touch primer before play', () => {
+  beforeEach(() => localStorage.clear());
   afterEach(() => {
     cleanup();
+    vi.restoreAllMocks();
   });
 
-  it('explains drag movement once and persists dismissal locally', () => {
-    const first = render(<TouchOnboarding visible={true} />);
-
-    expect(screen.getByText(/drag horizontally/i)).toBeTruthy();
-    expect(screen.getByText(/drag down slowly and hold/i)).toBeTruthy();
-    expect(screen.getByText(/flick down quickly/i)).toBeTruthy();
-    expect(screen.getByText(/flick up quickly/i)).toBeTruthy();
-    expect(screen.getByText(/tap the left or right board half/i)).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Dismiss touch hint' }));
-    expect(screen.queryByLabelText('touch-onboarding')).toBeNull();
-
+  it('only dismisses the primer when starting with touch enabled', () => {
+    const start = vi.fn();
+    const first = render(<StartOverlay visible touch onStart={start} />);
+    expect(screen.getByText(/tap to rotate/i)).toBeTruthy();
+    expect(screen.getByText(/flick down to drop/i)).toBeTruthy();
+    expect(start).not.toHaveBeenCalled();
     first.unmount();
-    render(<TouchOnboarding visible={true} />);
+    const second = render(<StartOverlay visible touch onStart={start} />);
+    expect(screen.getByLabelText('touch-onboarding')).toBeTruthy();
+    fireEvent.click(screen.getByLabelText('Start game'));
+    expect(start).toHaveBeenCalledOnce();
+    second.unmount();
+    render(<StartOverlay visible touch onStart={start} />);
     expect(screen.queryByLabelText('touch-onboarding')).toBeNull();
   });
 
-  it('stays hidden when touch controls are not active', () => {
-    render(<TouchOnboarding visible={false} />);
+  it('keeps the hint for a later touch session after keyboard play', () => {
+    const first = render(<StartOverlay visible onStart={vi.fn()} />);
     expect(screen.queryByLabelText('touch-onboarding')).toBeNull();
+    fireEvent.click(screen.getByLabelText('Start game'));
+    first.unmount();
+    render(<StartOverlay visible touch onStart={vi.fn()} />);
+    expect(screen.getByLabelText('touch-onboarding')).toBeTruthy();
+  });
+
+  it('still starts with storage blocked', () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw Error('blocked');
+    });
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw Error('blocked');
+    });
+    const start = vi.fn();
+    render(<StartOverlay visible touch onStart={start} />);
+    fireEvent.click(screen.getByLabelText('Start game'));
+    expect(start).toHaveBeenCalledOnce();
   });
 });

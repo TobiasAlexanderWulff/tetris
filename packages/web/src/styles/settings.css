@@ -1,0 +1,183 @@
+.settings-groups {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(16px, 3vw, 40px);
+  font-size: 14px;
+}
+.settings-groups h3,
+.game-help h3 {
+  font-size: 16px;
+  font-weight: 680;
+  color: var(--accent);
+  margin: 20px 0 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--edge);
+}
+.settings-groups section > h3:first-child,
+.controls-bindings h3,
+.game-help h3:first-child {
+  padding-top: 0;
+  border-top: 0;
+  margin-top: 0;
+}
+.settings-groups small,
+.game-help p {
+  color: var(--muted);
+  line-height: 1.5;
+}
+.settings-groups small {
+  display: block;
+  font-size: 13px;
+}
+.setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 42px;
+  margin-block: 4px;
+}
+.setting label {
+  cursor: pointer;
+}
+.setting input,
+.setting select {
+  margin: 0;
+}
+.setting input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  cursor: pointer;
+}
+.setting input[type='number'],
+.setting select {
+  border-radius: 6px;
+  border: 1px solid var(--edge);
+  background: var(--well);
+  min-height: 36px;
+  padding: 4px 8px;
+  max-width: 62%;
+}
+.setting input[type='number'] {
+  width: 76px;
+  flex: none;
+}
+.setting-volume {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr) 40px;
+}
+.setting-volume input {
+  width: 100%;
+  height: 36px;
+  cursor: pointer;
+}
+.setting-volume span {
+  text-align: right;
+  color: var(--muted);
+}
+.controls-bindings {
+  display: grid;
+  gap: 6px;
+}
+.controls-binding-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) 76px;
+  gap: 8px;
+  align-items: center;
+}
+.controls-binding-row--header {
+  color: var(--muted);
+  font-size: 13px;
+}
+.controls-binding-row--header span:last-child {
+  text-align: center;
+}
+.controls-binding-row kbd {
+  background: var(--well);
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  padding: 4px;
+  text-align: center;
+  font-size: 13px;
+}
+.controls-binding-row button {
+  min-height: 40px;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  background: var(--surface);
+}
+.controls-binding-row button:hover {
+  border-color: var(--accent);
+}
+.controls-binding-row button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.game-help {
+  font-size: 15px;
+}
+.game-help p {
+  margin: 8px 0;
+}
+.help-control-grid {
+  display: grid;
+  margin: 12px 0;
+  gap: 10px;
+}
+.help-control-grid div {
+  display: grid;
+  grid-template-columns: minmax(92px, 1fr) 2fr;
+  gap: 8px;
+}
+.help-control-grid dt {
+  color: var(--muted);
+}
+.help-control-grid dd {
+  margin: 0;
+  font-weight: 550;
+}
+@media (max-width: 760px) {
+  .settings-groups {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+  .controls-binding-row {
+    grid-template-columns: minmax(0, 1fr) 93px 68px;
+    gap: 6px;
+  }
+  .controls-binding-row button {
+    min-height: 44px;
+  }
+}
+@media (max-width: 340px) {
+  .controls-binding-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .controls-binding-row button {
+    grid-column: 1/-1;
+  }
+}
+@media (min-width: 761px) and (max-height: 860px) {
+  .settings-groups h3 {
+    margin: 12px 0 6px;
+    padding-top: 10px;
+  }
+  .settings-groups .controls-bindings h3 {
+    margin: 0;
+    padding: 0;
+  }
+  .controls-bindings {
+    gap: 4px;
+  }
+  .controls-binding-row button {
+    min-height: 36px;
+  }
+  .setting {
+    min-height: 36px;
+    margin-block: 3px;
+  }
+  .settings-groups .highscores {
+    margin-top: 12px;
+  }
+}

@@ -20,11 +20,11 @@ export interface VolumeSliderProps {
  */
 export function VolumeSlider({ id, label, value, onChange }: VolumeSliderProps): JSX.Element {
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: 8 }}>
+    <div className="setting setting-volume">
       <label htmlFor={id}>{label}</label>
       <input
         id={id}
-        style={{ width: '100%' }}
+        aria-valuetext={Math.round(value * 100) + '%'}
         type="range"
         min={0}
         max={1}
@@ -32,6 +32,7 @@ export function VolumeSlider({ id, label, value, onChange }: VolumeSliderProps):
         value={value}
         onChange={(event) => onChange(Number(event.target.value))}
       />
+      <span aria-hidden="true">{Math.round(value * 100)}%</span>
     </div>
   );
 }

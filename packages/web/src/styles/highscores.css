@@ -1,0 +1,100 @@
+.highscores {
+  margin-top: 16px;
+  overflow-wrap: anywhere;
+}
+
+.highscores-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.highscores button {
+  min-height: 44px;
+  padding: 8px 12px;
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.highscores button.primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+}
+
+.highscores button.danger {
+  background: #7f1d1d;
+  border-color: #f87171;
+}
+
+.highscores button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.highscores button:enabled:hover {
+  border-color: currentColor;
+}
+
+.highscores button:focus-visible,
+.highscores textarea:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.highscores dialog {
+  box-sizing: border-box;
+  width: min(30rem, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  padding: 20px;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  line-height: 1.45;
+}
+
+.highscores dialog::backdrop {
+  background: var(--overlay-bg);
+}
+
+.highscores h3 {
+  margin: 0 0 12px;
+  outline: none;
+}
+
+.highscores textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 8px;
+  resize: vertical;
+  padding: 10px;
+  border-radius: 6px;
+  border: 1px solid var(--edge);
+  background: var(--well);
+  color: inherit;
+  font:
+    14px/1.5 ui-monospace,
+    monospace;
+}
+
+.highscores ul {
+  padding: 0;
+  list-style: none;
+}
+
+.highscores li {
+  padding: 10px 0;
+  border-top: 1px solid #475569;
+  font-size: 15px;
+}
+
+.highscores [role='alert'],
+.highscores .warning {
+  color: #fecaca;
+}

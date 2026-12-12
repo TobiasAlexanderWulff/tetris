@@ -1,0 +1,207 @@
+/* Short landscape displays retain the side rails and a full-height board. */
+@media (max-height: 600px) {
+  .game-layout {
+    --rail: clamp(110px, 22vw, 150px);
+    --gutter: 14px;
+  }
+  .game-layout__left-rail,
+  .game-layout__right-rail {
+    padding-block: 8px;
+    gap: 12px;
+  }
+  .game-label {
+    font-size: 10px;
+  }
+  .hud-panel {
+    gap: 8px;
+  }
+  .hud-panel strong {
+    font-size: 16px;
+  }
+  .hud-score strong {
+    font-size: 24px;
+  }
+  .hud-best strong {
+    font-size: 13px;
+  }
+  .game-layout__hold {
+    padding-top: 8px;
+  }
+  .hold-slot,
+  .next-pieces > svg:first-child {
+    height: 56px;
+  }
+  .next-pieces > svg:first-child {
+    padding-block: 6px;
+  }
+  .hold-slot svg {
+    height: 36px;
+  }
+  .hold-box,
+  .next-queue {
+    gap: 5px;
+  }
+  .next-pieces {
+    gap: 10px;
+  }
+  .next-pieces > svg {
+    width: 56px;
+  }
+  .game-rewards {
+    font-size: 12px;
+    gap: 2px;
+  }
+  .game-layout__pause-button {
+    gap: 5px;
+    font-size: 13px;
+  }
+}
+@media (max-height: 360px) {
+  .game-layout__left-rail,
+  .game-layout__right-rail {
+    padding-block: 2px;
+    gap: 6px;
+  }
+  .hud-panel {
+    gap: 4px;
+  }
+  .hud-best svg {
+    display: none;
+  }
+  .game-layout__hold {
+    padding-top: 4px;
+  }
+  .hold-slot,
+  .next-pieces > svg:first-child {
+    height: 46px;
+  }
+}
+
+/* Portrait and narrow mouse windows share one compact strip above the landing area. */
+@media (max-aspect-ratio: 9/10), (max-width: 559px) and (min-height: 460px) {
+  .game-layout {
+    --fit: min((var(--height) - 158px) / 20, var(--width) / 10);
+    --strip: min(100%, max(328px, var(--cell) * 10));
+    grid-template-columns: minmax(0, var(--strip));
+    grid-template-rows: 52px 66px calc(20 * var(--cell)) 16px;
+    gap: 8px 0;
+    padding-inline: var(--side);
+  }
+  .game-layout__left-rail,
+  .game-layout__right-rail {
+    display: contents;
+  }
+  .game-layout__board {
+    grid-area: 3 / 1;
+    width: calc(10 * var(--cell));
+    justify-self: center;
+  }
+  .hud-panel {
+    grid-area: 1 / 1;
+    grid-template-columns: 1.2fr 1.2fr 0.75fr 0.75fr;
+    align-items: center;
+    margin-right: 56px;
+    gap: 4px;
+  }
+  .hud-score,
+  .hud-best {
+    grid-column: auto;
+  }
+  .hud-best {
+    display: block;
+  }
+  .hud-best svg {
+    display: none;
+  }
+  .game-label {
+    font-size: 10px;
+    letter-spacing: 0.1em;
+  }
+  .hud-panel strong {
+    font-size: 16px;
+    margin-top: 3px;
+  }
+  .hud-score strong {
+    font-size: 20px;
+  }
+  .hud-score strong[data-long='true'],
+  .hud-best strong {
+    font-size: 14px;
+  }
+  .hud-panel strong[data-long='true'] {
+    font-size: 13px;
+    letter-spacing: -0.03em;
+  }
+  .game-layout__pause-button {
+    grid-area: 1 / 1;
+    place-self: center end;
+    margin: 0;
+    width: 48px;
+  }
+  .game-layout__pause-button span,
+  .game-layout__pause-button kbd {
+    display: none;
+  }
+  .game-layout__hold {
+    grid-area: 2 / 1;
+    padding: 0;
+    border: 0;
+    width: 21%;
+  }
+  .game-layout__next {
+    grid-area: 2 / 1;
+    margin-left: 25%;
+  }
+  .hold-box,
+  .next-queue {
+    gap: 4px;
+  }
+  .hold-lock {
+    font-size: 0;
+    gap: 0;
+  }
+
+  .hold-slot,
+  .next-pieces > svg:first-child {
+    height: 42px;
+    border-radius: 6px;
+  }
+  .next-pieces {
+    grid-auto-flow: column;
+    grid-template-columns: 1.55fr repeat(4, 1fr);
+    gap: 3px;
+  }
+  .next-pieces > svg {
+    width: 100%;
+    max-height: 42px;
+  }
+  .next-pieces > svg:first-child {
+    padding: 0 7%;
+  }
+  .hold-slot svg {
+    width: 84%;
+    height: 100%;
+    max-height: 40px;
+  }
+  .game-rewards {
+    grid-area: 4 / 1;
+    justify-content: center;
+    font-size: 11px;
+    gap: 8px;
+  }
+}
+
+/* Keep long records on one line even when a small window is zoomed in. */
+@media (max-width: 360px) and (max-aspect-ratio: 9/10) {
+  .hud-panel {
+    grid-template-columns: 1.2fr 1.2fr 0.75fr 0.75fr;
+  }
+  .hud-panel .game-label {
+    font-size: 9px;
+    letter-spacing: 0.04em;
+  }
+  .hud-best strong,
+  .hud-panel strong[data-long='true'] {
+    font-size: 12px;
+  }
+}

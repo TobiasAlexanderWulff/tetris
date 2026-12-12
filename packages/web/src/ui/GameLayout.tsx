@@ -1,4 +1,7 @@
 import React from 'react';
+import { Icon } from './Icon';
+import '../styles/playfield.css';
+import '../styles/playfield-compact.css';
 
 /** Props defining the visual regions around the game canvas. */
 export interface GameLayoutProps {
@@ -10,6 +13,7 @@ export interface GameLayoutProps {
   hold: React.ReactNode;
   next: React.ReactNode;
   status?: React.ReactNode;
+  decoration?: React.ReactNode;
   children?: React.ReactNode;
 }
 
@@ -25,6 +29,7 @@ export function GameLayout({
   hold,
   next,
   status,
+  decoration,
   children,
 }: GameLayoutProps): JSX.Element {
   return (
@@ -34,29 +39,37 @@ export function GameLayout({
       aria-label="game-layout"
     >
       <aside className="game-layout__left-rail" aria-label="left-game-controls">
-        <header className="game-layout__hud">
-          {hud}
-          {touchControlsEnabled ? (
-            <button
-              className="game-layout__pause-button"
-              type="button"
-              disabled={pauseDisabled}
-              onClick={onPause}
-              aria-label="Pause game"
-            >
-              II
-            </button>
-          ) : null}
-        </header>
+        {hud}
         <aside className="game-layout__hold">{hold}</aside>
+        <button
+          className="game-layout__pause-button"
+          type="button"
+          disabled={pauseDisabled}
+          onClick={onPause}
+          onKeyDown={(event) => {
+            // A focused Pause button owns Space and Enter, even with custom bindings.
+            if (event.key !== 'Escape') event.stopPropagation();
+          }}
+          aria-label="Pause game"
+        >
+          <Icon name="pause" />
+          <span>Pause</span>
+          {!touchControlsEnabled && <kbd>Esc</kbd>}
+        </button>
       </aside>
       <main className="game-layout__board" aria-label="board-region">
-        <canvas ref={canvasRef} className="game-layout__canvas" aria-label="Tetris board" />
+        <canvas
+          tabIndex={-1}
+          ref={canvasRef}
+          className="game-layout__canvas"
+          aria-label="Tetris board"
+        />
+        {decoration}
       </main>
       <aside className="game-layout__right-rail" aria-label="right-game-controls">
         <aside className="game-layout__next">{next}</aside>
+        {status}
       </aside>
-      {status}
       <div className="game-layout__overlays">{children}</div>
     </div>
   );

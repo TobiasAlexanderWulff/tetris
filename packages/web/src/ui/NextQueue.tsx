@@ -26,7 +26,7 @@ function useCompactLandscape(): boolean {
 }
 
 /**
- * NextQueue renders a vertical list of upcoming tetromino previews.
+ * NextQueue emphasizes the first piece and uses fewer slots on short, wide screens.
  */
 export function NextQueue({
   next,
@@ -35,20 +35,16 @@ export function NextQueue({
   next: readonly TetrominoId[];
   palette: Palette;
 }): JSX.Element {
-  const wrap: React.CSSProperties = {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 8,
-    alignItems: 'center',
-  };
   const visibleNext = useCompactLandscape() ? next.slice(0, 3) : next;
 
   return (
-    <div className="next-queue" style={wrap} aria-label="next-queue">
-      <div style={{ fontSize: 12, opacity: 0.8, marginBottom: 4 }}>NEXT</div>
-      {visibleNext.map((id, idx) => (
-        <PiecePreview key={`${id}-${idx}`} id={id} palette={palette} width={48} height={34} />
-      ))}
+    <div className="next-queue" aria-label="next-queue">
+      <div className="game-label">Next</div>
+      <div className="next-pieces">
+        {visibleNext.map((id, idx) => (
+          <PiecePreview key={`${id}-${idx}`} id={id} palette={palette} />
+        ))}
+      </div>
     </div>
   );
 }

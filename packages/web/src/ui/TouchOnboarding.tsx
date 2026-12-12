@@ -1,17 +1,10 @@
-import React from 'react';
+import { useState } from 'react';
 
 const TOUCH_ONBOARDING_KEY = 'tetris:touch-onboarding:v1';
 
-/** Props controlling whether the touch onboarding hint may be displayed. */
-export interface TouchOnboardingProps {
-  visible: boolean;
-}
-
-/**
- * Shows a dismissible, one-time local hint for board taps, dragging, and drop gestures.
- */
-export function TouchOnboarding({ visible }: TouchOnboardingProps): JSX.Element | null {
-  const [dismissed, setDismissed] = React.useState(() => {
+/** Track the first touch start without requiring storage access or a second tap. */
+export function useTouchHint(enabled: boolean) {
+  const [seen, setSeen] = useState(() => {
     try {
       return localStorage.getItem(TOUCH_ONBOARDING_KEY) === 'dismissed';
     } catch {
@@ -19,28 +12,26 @@ export function TouchOnboarding({ visible }: TouchOnboardingProps): JSX.Element 
     }
   });
 
-  if (!visible || dismissed) return null;
+  /** Acknowledge only after the player actually starts with the hint visible. */
+  function acknowledge() {
+    if (!enabled || seen) return;
+    setSeen(true);
+    try {
+      localStorage.setItem(TOUCH_ONBOARDING_KEY, 'dismissed');
+    } catch {
+      // Continue with the in-memory flag when storage is unavailable.
+    }
+  }
+  return { show: enabled && !seen, acknowledge };
+}
 
+/** A short primer inside the start menu. Full gestures stay available in Help. */
+export function TouchOnboarding(): JSX.Element {
   return (
     <aside className="touch-onboarding" aria-label="touch-onboarding">
-      <span>
-        Tap the left or right board half to rotate. Drag horizontally to move. Drag down slowly and
-        hold for Soft Drop; flick down quickly for Hard Drop; flick up quickly for Hold.
-      </span>
-      <button
-        type="button"
-        aria-label="Dismiss touch hint"
-        onClick={() => {
-          setDismissed(true);
-          try {
-            localStorage.setItem(TOUCH_ONBOARDING_KEY, 'dismissed');
-          } catch {
-            // Storage can be unavailable in private or restricted contexts.
-          }
-        }}
-      >
-        Got it
-      </button>
+      Tap to rotate. Drag to move.
+      <br />
+      Flick down to drop. Flick up to hold.
     </aside>
   );
 }

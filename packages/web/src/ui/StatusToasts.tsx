@@ -1,39 +1,29 @@
-import React from 'react';
+import { useEffect, useState } from 'react';
+import type { EngineEvent } from '@tetris/core';
 
-export type Toast = { id: number; text: string; kind?: 'info' | 'success' };
+/** A clear and its optional combo are announced and dismissed together. */
+type Clear = Extract<EngineEvent, { type: 'LinesCleared' }>;
 
-/**
- * StatusToasts renders transient messages (e.g., B2B, Combo, Tetris).
- */
-export function StatusToasts({ toasts }: { toasts: Toast[] }): JSX.Element {
-  const wrap: React.CSSProperties = {
-    position: 'absolute',
-    top: 16,
-    left: '50%',
-    transform: 'translateX(-50%)',
-    display: 'flex',
-    gap: 8,
-    flexDirection: 'column',
-    alignItems: 'center',
-    pointerEvents: 'none',
-  };
-  const item: React.CSSProperties = {
-    background: 'var(--panel-bg, rgba(15,15,18,0.6))',
-    color: 'var(--fg, #e2e8f0)',
-    padding: '6px 10px',
-    borderRadius: 8,
-    fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
-    fontSize: 14,
-    animation: 'toast-in-out 1800ms ease both',
-  };
+const CLEAR_LABELS = ['', 'Single', 'Double', 'Triple', 'TETRIS!'];
+
+/** Clear the previous timer on a new message or when the round unmounts. */
+export function useLineClear() {
+  const [clear, setClear] = useState<Clear>();
+  useEffect(() => {
+    if (!clear) return;
+    const timeout = window.setTimeout(() => setClear(undefined), 1800);
+    return () => window.clearTimeout(timeout);
+  }, [clear]);
+  return { clear, setClear };
+}
+
+/** Announce rewards in a reserved area outside the board, including without animation. */
+export function StatusToasts({ clear }: { clear?: Clear }): JSX.Element {
+  const label = clear?.b2b ? 'Back-to-Back TETRIS!' : CLEAR_LABELS[clear?.count ?? 0];
   return (
-    <div style={wrap} aria-live="polite" aria-atomic="true">
-      {toasts.map((t) => (
-        <div key={t.id} style={item} role="status">
-          {t.text}
-        </div>
-      ))}
+    <div className="game-rewards" aria-live="polite" aria-atomic="true">
+      {label && <span>{label}</span>}
+      {clear?.combo !== undefined && clear.combo > 0 && <span>Combo x{clear.combo + 1}</span>}
     </div>
   );
 }
-

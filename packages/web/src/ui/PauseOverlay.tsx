@@ -1,107 +1,113 @@
-import React from 'react';
+import { useState } from 'react';
+import { Icon } from './Icon';
+import { GameDialog } from './GameDialog';
+import { HelpModal } from './HelpModal';
+import { SettingsModal } from './SettingsModal';
 
-/**
- * PauseOverlay covers the game with a semi-transparent layer and basic controls.
- * The panel height is constrained for small viewports with scrollable content
- * so that actions remain visible.
- */
-export function PauseOverlay(props: {
-  visible: boolean;
+/** Each child page corresponds to the pause action that opens it. */
+type PauseAction = 'settings' | 'help' | 'restart';
+
+/** The menu remembers where to return focus when leaving a child page. */
+type PauseView = { page: 'menu'; focus: PauseAction | 'resume' } | { page: PauseAction };
+
+/** Callbacks for the boundary between the paused menu and the current game. */
+interface PauseActions {
   onResume?: () => void;
   onRestart: () => void;
-  onOpenSettings?: () => void;
-  onOpenHelp?: () => void;
-}): JSX.Element | null {
-  if (!props.visible) return null;
-  const overlay: React.CSSProperties = {
-    position: 'absolute',
-    inset: 0,
-    background: 'var(--overlay-bg, rgba(0,0,0,0.7))',
-    display: 'grid',
-    placeItems: 'center',
-    padding: 16,
-    boxSizing: 'border-box',
-    color: 'var(--fg, #e2e8f0)',
-  };
-  const panel: React.CSSProperties = {
-    background: 'var(--panel-bg, rgba(15,15,18,0.9))',
-    padding: '16px 20px',
-    borderRadius: 8,
-    fontFamily:
-      'ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica Neue, Arial',
-    textAlign: 'center',
-    minWidth: 0,
-    width: 'min(92vw, 480px)',
-    boxSizing: 'border-box',
-    maxHeight: 'calc(100dvh - 32px)',
-    display: 'flex',
-    flexDirection: 'column',
-    overflow: 'hidden',
-  };
-  const btnCol: React.CSSProperties = {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 12,
-    marginTop: 12,
-    alignItems: 'center',
-  };
-  const btn: React.CSSProperties = {
-    marginTop: 0,
-    padding: '8px 12px',
-    background: '#334155',
-    borderRadius: 6,
-    cursor: 'pointer',
-    display: 'inline-block',
-  };
-  const content: React.CSSProperties = { flex: '1 1 auto', minHeight: 0, overflowY: 'auto' };
+  onHighscoresChanged?: () => void;
+}
+
+/** Unmount the entire menu tree on resume, restart or game over. */
+export function PauseOverlay({
+  visible,
+  ...actions
+}: PauseActions & { visible: boolean }): JSX.Element | null {
+  return visible ? <PauseMenu {...actions} /> : null;
+}
+
+/** Mount exactly one pause page, keeping the host paused through all local transitions. */
+function PauseMenu({ onResume, onRestart, onHighscoresChanged }: PauseActions): JSX.Element {
+  const [view, setView] = useState<PauseView>({ page: 'menu', focus: 'resume' });
+
+  if (view.page !== 'menu') {
+    const focus = view.page;
+    /** Return to the action that opened this page without resuming gameplay. */
+    const back = () => setView({ page: 'menu', focus });
+
+    if (view.page === 'settings') {
+      return <SettingsModal onClose={back} onHighscoresChanged={onHighscoresChanged} />;
+    }
+    if (view.page === 'help') return <HelpModal onClose={back} />;
+    return (
+      <GameDialog
+        name="confirm-restart"
+        title="Restart game?"
+        width={420}
+        onDismiss={back}
+        actions={
+          <>
+            <button type="button" className="overlay-action" onClick={back}>
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="overlay-action overlay-action--danger"
+              onClick={onRestart}
+            >
+              Confirm restart
+            </button>
+          </>
+        }
+      >
+        Your current game and score will be lost.
+      </GameDialog>
+    );
+  }
+
   return (
-    <div style={overlay} aria-label="pause-overlay">
-      <div style={panel} role="dialog" aria-modal="true" aria-labelledby="paused-title">
-        <div id="paused-title" style={{ fontSize: 18, marginBottom: 8 }}>
-          Paused
-        </div>
-        <div style={content} aria-label="pause-content">
-          <div style={{ opacity: 0.9 }}>Press Escape to resume</div>
-          <div style={btnCol}>
-            <button
-              type="button"
-              className="overlay-action"
-              style={btn}
-              onClick={props.onResume}
-              aria-label="resume"
-            >
-              Resume
-            </button>
-            <button
-              type="button"
-              className="overlay-action"
-              style={{ ...btn, background: '#7c2d12' }}
-              onClick={props.onRestart}
-              aria-label="restart"
-            >
-              Restart
-            </button>
-            <button
-              type="button"
-              className="overlay-action"
-              style={{ ...btn, background: '#475569' }}
-              onClick={props.onOpenSettings}
-              aria-label="open-settings"
-            >
-              Settings
-            </button>
-            <button
-              type="button"
-              className="overlay-action"
-              style={{ ...btn, background: '#52525b' }}
-              onClick={props.onOpenHelp}
-              aria-label="open-help"
-            >
-              Help
-            </button>
-          </div>
-        </div>
+    <GameDialog name="pause-overlay" title="Paused" width={360} onDismiss={onResume}>
+      <div className="pause-menu">
+        <button
+          type="button"
+          className="overlay-action overlay-action--primary"
+          aria-label="resume"
+          data-initial-focus={view.focus === 'resume' || undefined}
+          onClick={onResume}
+        >
+          <Icon name="play" />
+          Resume
+        </button>
+        <button
+          type="button"
+          className="overlay-action"
+          aria-label="open-settings"
+          data-initial-focus={view.focus === 'settings' || undefined}
+          onClick={() => setView({ page: 'settings' })}
+        >
+          <Icon name="settings" />
+          Settings
+        </button>
+        <button
+          type="button"
+          className="overlay-action"
+          aria-label="open-help"
+          data-initial-focus={view.focus === 'help' || undefined}
+          onClick={() => setView({ page: 'help' })}
+        >
+          <Icon name="help" />
+          Help
+        </button>
+        <button
+          type="button"
+          className="overlay-action pause-restart"
+          aria-label="restart"
+          data-initial-focus={view.focus === 'restart' || undefined}
+          onClick={() => setView({ page: 'restart' })}
+        >
+          <Icon name="restart" />
+          Restart
+        </button>
       </div>
-    </div>
+    </GameDialog>
   );
 }
