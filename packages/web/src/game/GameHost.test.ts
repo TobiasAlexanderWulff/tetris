@@ -6,22 +6,30 @@ import type { IInputSource, IRenderer } from './types';
 import type { InputEvent } from '@tetris/core';
 import type { Engine } from '@tetris/core';
 
+/** Record sizing calls without allocating a canvas context. */
 class TestRenderer implements IRenderer {
   width = 0;
   height = 0;
   dpr = 1;
+  /** Store the logical dimensions and backing scale. */
   resize(w: number, h: number, dpr: number): void {
     this.width = w;
     this.height = h;
     this.dpr = dpr;
   }
+  /** Skip drawing in host-only tests. */
   draw(): void {}
+  /** The test renderer has no external resources. */
   dispose(): void {}
 }
 
+/** An idle input source for controlled simulation steps. */
 class TestInput implements IInputSource {
+  /** No DOM handlers are required. */
   attach(): void {}
+  /** There are no handlers to remove. */
   detach(): void {}
+  /** Supply no input unless a test overrides the poll method. */
   poll(): InputEvent[] {
     return [];
   }
@@ -35,7 +43,7 @@ describe('GameHost', () => {
     document.body.appendChild(container);
     const canvas = document.createElement('canvas');
     container.appendChild(canvas);
-    const engine = createEngine({ gravityTable: { 0: 1000 } });
+    const engine = createEngine({ gravityTable: { 0: 60 } });
     const renderer = new TestRenderer();
     const input = new TestInput();
 
@@ -56,7 +64,35 @@ describe('GameHost', () => {
       if (cb) (cb as (t: number) => void)(now);
     }
     const y1 = engine.getSnapshot().active!.position.y;
-    expect(y1).toBeGreaterThanOrEqual(y0);
+    expect(y1).toBe(y0 + 5);
+    host.dispose();
+  });
+
+  it('forwards Hold and a half turn in the same frame to the newly active piece', () => {
+    const engine = createEngine({ allow180: true }, 2435);
+    expect(engine.getSnapshot().active?.id).toBe('I');
+    const input = new TestInput();
+    input.poll = () => [
+      { type: 'Hold', at: 1 },
+      { type: 'Rotate180', at: 2 },
+    ];
+    let time = 0;
+    let frame: FrameRequestCallback;
+    const host = new GameHost(
+      document.createElement('canvas'),
+      engine,
+      new TestRenderer(),
+      input,
+      (callback) => {
+        frame = callback;
+        return 1;
+      },
+      () => time,
+    );
+    host.start();
+    time = 17;
+    frame!(time);
+    expect(engine.getSnapshot().active).toMatchObject({ id: 'J', rotation: 2 });
     host.dispose();
   });
 
@@ -122,7 +158,7 @@ describe('GameHost', () => {
     document.body.appendChild(container);
     const canvas = document.createElement('canvas');
     container.appendChild(canvas);
-    const engine = createEngine({ gravityTable: { 0: 1000 } });
+    const engine = createEngine({ gravityTable: { 0: 60 } });
     const renderer = new TestRenderer();
     const input = new TestInput();
 
@@ -142,7 +178,7 @@ describe('GameHost', () => {
       if (cb) (cb as (t: number) => void)(now);
     }
     const y1 = engine.getSnapshot().active!.position.y;
-    expect(y1).toBeGreaterThanOrEqual(y0);
+    expect(y1).toBe(y0 + 3);
     // pause and advance more frames
     host.setPaused(true);
     for (let i = 0; i < 5; i++) {

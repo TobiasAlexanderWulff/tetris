@@ -1,4 +1,5 @@
 /* @vitest-environment jsdom */
+import { DEFAULT_INPUT } from '../input/types';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   ARR_MAX_MS,
@@ -58,6 +59,14 @@ describe('touch control settings', () => {
 describe('settings validation', () => {
   beforeEach(() => {
     localStorage.clear();
+  });
+
+  it('uses the keyboard defaults without sharing editable bindings across sessions', () => {
+    const settings = defaultSettings();
+    expect(settings.bindings).toEqual(DEFAULT_INPUT.bindings);
+    settings.bindings.pop();
+    expect(defaultSettings().bindings).toEqual(DEFAULT_INPUT.bindings);
+    expect(settings.bindings).toHaveLength(DEFAULT_INPUT.bindings.length - 1);
   });
 
   it('clamps stored timing values into supported ranges', () => {

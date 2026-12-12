@@ -1,4 +1,5 @@
 import { createEngine, type Engine, type InputEvent, type EngineConfig } from '@tetris/core';
+import { drawSeed } from './Round';
 import type { IInputSource, IRenderer } from './types';
 
 /**
@@ -8,7 +9,8 @@ export type RafLike = (cb: (t: number) => void) => number;
 
 /**
  * GameHost ties together the engine, input, and renderer.
- * It runs a fixed-timestep update loop and renders each animation frame.
+ * Each active frame polls inputs once and runs zero or more 1/60 s ticks.
+ * Draw once per animation frame, even when the simulation is paused.
  */
 export class GameHost {
   private rafHandle: number | null = null;
@@ -44,9 +46,10 @@ export class GameHost {
     this.attachTarget = window;
   }
 
-  /** Start the game loop and attach listeners. */
-  start(): void {
-    this.input.attach(this.attachTarget);
+  /** Render the waiting board immediately, attaching controls only when playing. */
+  start(paused = false): void {
+    this.paused = paused;
+    if (!paused) this.input.attach(this.attachTarget);
     window.addEventListener('resize', this.onResizeBound);
     // Initial sizing
     this.handleResize();
@@ -64,6 +67,7 @@ export class GameHost {
 
   /** Pause or resume simulation updates. Render continues while paused. */
   setPaused(p: boolean): void {
+    if (this.paused === p) return;
     this.paused = p;
     if (p) {
       // Drop accumulated time and reset input repeats
@@ -73,9 +77,7 @@ export class GameHost {
         .poll(this.now())
         .filter((event) => event.type === 'SoftDropStop');
       this.input.detach();
-      // Clear any unprocessed inputs inside the engine
-      // Cast to allow optional method presence without coupling to core type in web
-      (this.engine as unknown as { clearPendingInputs?: () => void }).clearPendingInputs?.();
+      this.engine.clearPendingInputs();
     } else {
       // On resume, make sure we don't process a large dt chunk
       this.input.reset?.();
@@ -89,12 +91,13 @@ export class GameHost {
   /** Cleanup resources and detach listeners. */
   dispose(): void {
     this.stop();
+    this.input.reset?.();
     window.removeEventListener('resize', this.onResizeBound);
     this.input.detach();
     this.renderer.dispose();
   }
 
-  /** Recompute canvas size (CSS pixels) and notify renderer; updates backing store for DPR. */
+  /** Size the canvas backing store in device pixels and report CSS dimensions to the renderer. */
   private handleResize(): void {
     const dpr = Math.max(1, window.devicePixelRatio || 1);
     const rect = this.canvas.getBoundingClientRect();
@@ -135,26 +138,17 @@ export class GameHost {
       this.acc += dt;
       // Poll input and enqueue for this tick batch
       const events: InputEvent[] = this.input.poll(now) || [];
-      // Filter out 180° rotation for pieces where it should be ignored (I, O, S, Z)
-      const activeId = this.engine.getSnapshot().active?.id;
-      for (const e of events) {
-        if (
-          e.type === 'Rotate180' &&
-          (activeId === 'I' || activeId === 'O' || activeId === 'S' || activeId === 'Z')
-        ) {
-          continue;
-        }
-        this.engine.enqueueInput(e);
-      }
+      for (const event of events) this.engine.enqueueInput(event);
 
       // Fixed-step updates
       while (this.acc >= this.TICK) {
-        this.engine.update(this.TICK);
         this.acc -= this.TICK;
+        // Synchronous GameOver may pause the host and clear the accumulator.
+        this.engine.update(this.TICK);
       }
     }
 
-    // Throttle resize work to rAF: check for size/DPR changes once per frame
+    // Also detect layout or DPR changes without a window resize event.
     this.handleResize();
     // Render
     this.renderer.draw(this.engine.getSnapshot());
@@ -164,8 +158,8 @@ export class GameHost {
 }
 
 /**
- * Helper to create a default engine instance for the host.
+ * Web engines get a fresh seed unless the caller supplies one for a round or replay.
  */
-export function createDefaultEngine(config?: Partial<EngineConfig>, seed?: number) {
+export function createDefaultEngine(config?: Partial<EngineConfig>, seed = drawSeed()) {
   return createEngine(config, seed);
 }

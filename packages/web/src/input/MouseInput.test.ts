@@ -114,6 +114,26 @@ describe('MouseInput', () => {
     expect(mi.poll(1041).map((e) => e.type)).toEqual(['MoveRight', 'MoveRight', 'MoveRight']);
   });
 
+  it('ignores clicks and wheel events on pause and the surrounding HUD', () => {
+    const mi = new MouseInput({ enabled: true, allow180: true });
+    mi.setBoundsElement(el);
+    mi.attach(window);
+    try {
+      const pause = document.createElement('button');
+      document.body.appendChild(pause);
+      for (const button of [0, 1, 2]) {
+        pause.dispatchEvent(new PointerEvent('pointerdown', { button, bubbles: true }));
+        pause.dispatchEvent(new PointerEvent('pointerup', { button, bubbles: true }));
+      }
+      pause.dispatchEvent(new WheelEvent('wheel', { deltaY: 10, bubbles: true }));
+      expect(mi.poll(100)).toEqual([]);
+      el.dispatchEvent(new WheelEvent('wheel', { deltaY: 10, bubbles: true }));
+      expect(mi.poll(200).map((event) => event.type)).toEqual(['RotateCW']);
+    } finally {
+      mi.detach();
+    }
+  });
+
   it('emits rotations on wheel', () => {
     const mi = new MouseInput({ enabled: true, allow180: false });
     mi.attach(el);

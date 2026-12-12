@@ -1,5 +1,5 @@
 import React from 'react';
-import type { InputAction, KeyBinding } from '../input/types';
+import { DEFAULT_INPUT, type InputAction, type KeyBinding } from '../input/types';
 
 /** User preference controlling when the mobile touch interface is visible. */
 export type TouchControlsMode = 'auto' | 'on' | 'off';
@@ -36,6 +36,7 @@ const INPUT_ACTIONS: readonly InputAction[] = [
   'Pause',
 ];
 
+/** Persisted player preferences shared by the controls, renderer and audio service. */
 export interface Settings {
   das: number; // ms
   arr: number; // ms
@@ -68,25 +69,15 @@ export function defaultSettings(): Settings {
     // ignore
   }
   return {
-    das: 150,
-    arr: 33,
-    allow180: false,
+    das: DEFAULT_INPUT.DAS,
+    arr: DEFAULT_INPUT.ARR,
+    allow180: DEFAULT_INPUT.allow180,
     theme: 'dark',
     animations: animationsDefault,
     mouseControls: false,
     mouseSensitivityPxPerCell: 'auto',
     touchControlsMode: 'auto',
-    bindings: [
-      { code: 'ArrowLeft', action: 'Left' },
-      { code: 'ArrowRight', action: 'Right' },
-      { code: 'ArrowUp', action: 'RotateCW' },
-      { code: 'KeyZ', action: 'RotateCCW' },
-      { code: 'KeyX', action: 'RotateCW' },
-      { code: 'KeyC', action: 'Rotate180' },
-      { code: 'Space', action: 'HardDrop' },
-      { code: 'ShiftLeft', action: 'Hold' },
-      { code: 'ArrowDown', action: 'SoftDrop' },
-    ],
+    bindings: DEFAULT_INPUT.bindings.map((binding) => ({ ...binding })),
     audio: { master: 0.8, music: 0.6, sfx: 0.9, muted: false },
   };
 }
@@ -142,7 +133,8 @@ function normalizeSettings(parsed: Record<string, unknown>): Settings {
   };
   // Ensure a 180° binding exists to support updated defaults.
   if (!settings.bindings.some((b) => b.action === 'Rotate180')) {
-    settings.bindings = [...settings.bindings, { code: 'KeyC', action: 'Rotate180' }];
+    const halfTurn = defaults.bindings.find((binding) => binding.action === 'Rotate180');
+    if (halfTurn) settings.bindings.push(halfTurn);
   }
   return settings;
 }
@@ -206,6 +198,7 @@ type Ctx = {
 
 const SettingsContext = React.createContext<Ctx | null>(null);
 
+/** Load preferences once and persist each update for future sessions. */
 export function SettingsProvider({ children }: { children: React.ReactNode }): JSX.Element {
   const [settings, setSettingsState] = React.useState<Settings>(() => loadSettings());
   const setSettings = React.useCallback((patch: Partial<Settings>) => {
@@ -222,6 +215,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }): J
   );
 }
 
+/** Read and update preferences within a SettingsProvider. */
 export function useSettings(): Ctx {
   const ctx = React.useContext(SettingsContext);
   if (!ctx) throw new Error('useSettings must be used within SettingsProvider');

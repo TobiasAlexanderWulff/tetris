@@ -10,6 +10,7 @@ export class MultiInput implements IInputSource {
   private readonly children: IInputSource[];
   private attachedTarget: HTMLElement | Window | null = null;
 
+  /** Preserve source order when several devices supply actions for the same tick. */
   constructor(children: IInputSource[]) {
     this.children = children;
   }

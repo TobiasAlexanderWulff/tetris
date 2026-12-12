@@ -27,8 +27,8 @@ export interface MouseConfig {
  * - Right click press/hold for SoftDrop start/stop
  * - Left+Right chord within a short window for Hold piece
  *
- * This source should be attached to the canvas element. It is independent
- * from KeyboardInput and can be combined using MultiInput.
+ * GameSession uses the canvas as the playfield boundary. GameHost attaches
+ * the listeners to the window through MultiInput so releases outside still arrive.
  */
 export class MouseInput implements IInputSource {
   private attached = false;
@@ -44,12 +44,7 @@ export class MouseInput implements IInputSource {
   // Movement tracking
   private lastX: number | null = null;
   private accumDx = 0;
-  /**
-   * Pending activation threshold in CSS pixels before horizontal movement
-   * starts influencing the piece. This is armed by the host (e.g. on piece
-   * spawn or rotation) to require moving the mouse by a minimum distance of
-   * `cell + pieceWidth/2` cells from the original pointer position.
-   */
+  /** Legacy drag threshold in pixels. The current session leaves it at zero. */
   private activationPxRemaining = 0;
   /** When true, the next pointer movement will initialize activation threshold. */
   private activationArmed = false;
@@ -75,6 +70,7 @@ export class MouseInput implements IInputSource {
   private chordWindowMs = 60; // small window to detect L+R chord
   private pendingClickAction: 'HardDrop' | 'SoftDropStart' | null = null;
 
+  /** Initialize movement sensitivity and button handling before applying user settings. */
   constructor(config?: Partial<MouseConfig>) {
     this.cfg = {
       enabled: config?.enabled ?? true,
@@ -270,8 +266,13 @@ export class MouseInput implements IInputSource {
     this.accumDx -= steps * pxPerCell;
   };
 
+  /** Ignore events on the HUD while still allowing a release outside the playfield. */
+  private onBoard(event: MouseEvent): boolean {
+    return !this.boundsEl || (event.target instanceof Node && this.boundsEl.contains(event.target));
+  }
+
   private onWheel = (ev: WheelEvent): void => {
-    if (!this.cfg.enabled) return;
+    if (!this.cfg.enabled || !this.onBoard(ev)) return;
     ev.preventDefault();
     const type: InputEvent['type'] = ev.deltaY < 0 ? 'RotateCCW' : 'RotateCW';
     this.queue(type);
@@ -279,7 +280,7 @@ export class MouseInput implements IInputSource {
 
   private onPointerDown = (ev: PointerEvent): void => {
     if (ev.pointerType === 'touch') return;
-    if (!this.cfg.enabled) return;
+    if (!this.cfg.enabled || !this.onBoard(ev)) return;
     if (ev.button === 0) {
       // Left
       this.leftDown = true;
@@ -340,7 +341,7 @@ export class MouseInput implements IInputSource {
 
   private onContextMenu = (ev: MouseEvent): void => {
     // Block context menu when right click is used for soft drop
-    if (this.cfg.enabled) ev.preventDefault();
+    if (this.cfg.enabled && this.onBoard(ev)) ev.preventDefault();
   };
 
   // --- Helpers ---
@@ -412,23 +413,11 @@ export class MouseInput implements IInputSource {
   }
 
   /**
-   * Arm an initial drag threshold to delay horizontal movement until the cursor
-   * moved by `1 + pieceWidth/2` cells from the next pointer baseline.
-   * The threshold is computed in pixels using the current canvas cell size on
-   * the next pointer movement.
-   *
-   * Example: for a 20px cell and a 3-cell-wide piece, the threshold is
-   * 20 * (1 + 3/2) = 50px. Only after moving at least 50px horizontally will
-   * the first MoveLeft/MoveRight be emitted.
-   *
-   * Call this on piece spawn and rotation, and it will use the pointer
-   * position at that time as the “origin” (we reset the baseline so the small
-   * incidental mouse jitter won’t move the piece).
+   * Reset the movement baseline on spawn or rotation. The next pointer move
+   * establishes the origin. A side re-entry guard uses half the piece width
+   * to filter inward movement near the edge of the board.
    */
   armStartDragThresholdForPiece(pieceWidthCells: number): void {
-    // For the desired UX, movement should only begin after crossing
-    // board edge + half piece width. We implement this via an always-on
-    // edge guard and do not add an extra start threshold from baseline.
     this.activationThresholdCells = null;
     this.activationPxRemaining = 0;
     this.activationArmed = false;

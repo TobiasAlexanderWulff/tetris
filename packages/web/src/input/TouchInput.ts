@@ -8,7 +8,7 @@ const MAX_VERTICAL_FLICK_DURATION_MS = 180;
 const MIN_VERTICAL_FLICK_CELLS = 2;
 const VERTICAL_FLICK_DOMINANCE = 2;
 
-/** Actions exposed by the visible touch-control buttons. */
+/** Actions that callers can queue directly in addition to the board gestures. */
 export type TouchButtonAction = 'Hold' | 'RotateCCW' | 'RotateCW' | 'Rotate180' | 'HardDrop';
 
 /** Runtime configuration for touch input. */
@@ -19,8 +19,7 @@ export interface TouchInputConfig {
 }
 
 /**
- * Converts one-finger board drags and explicit touch-button presses into
- * normalized engine input events.
+ * Convert one-finger taps, drags and flicks on the board into engine inputs.
  */
 export class TouchInput implements IInputSource {
   private config: TouchInputConfig;
@@ -111,7 +110,7 @@ export class TouchInput implements IInputSource {
     return events;
   }
 
-  /** Queue an action originating from a semantic touch-control button. */
+  /** Queue a direct action subject to the same enablement flags as gestures. */
   triggerAction(action: TouchButtonAction): void {
     if (!this.config.enabled) return;
     if (action === 'Rotate180' && !this.config.allow180) return;
