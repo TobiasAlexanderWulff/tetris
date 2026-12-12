@@ -69,7 +69,9 @@ export interface EngineConfig {
  * Render-friendly snapshot of current engine state.
  */
 export interface Snapshot {
-  readonly board: Uint8Array; // flattened grid including buffer rows
+  /** Flattened grid including buffer rows. getSnapshot lends it until the next tick.
+   * Use Engine.copySnapshot when retaining a frame or editing a private copy. */
+  readonly board: Uint8Array;
   readonly width: number;
   readonly heightVisible: number;
   readonly bufferRows: number;
@@ -87,13 +89,16 @@ export interface Snapshot {
   readonly linesClearedTotal: number;
 }
 
+/** How a piece reached its final placement, including a zero-distance hard drop. */
+export type LockCause = 'hardDrop' | 'lockDelay';
+
 /** Engine events for observers (UI/audio). */
 export type EngineEvent =
-  | { type: 'PieceSpawned'; id: TetrominoId }
+  | { type: 'PieceSpawned'; id: TetrominoId; fromHold?: boolean }
   | { type: 'PieceMoved' }
   | { type: 'PieceRotated' }
   | { type: 'HardDropped' }
-  | { type: 'Locked' }
+  | { type: 'Locked'; cause?: LockCause }
   | { type: 'LinesCleared'; count: number; rows: number[]; b2b?: boolean; combo?: number }
   | { type: 'ScoreChanged'; delta: number; score: number }
   | { type: 'LevelChanged'; level: number }

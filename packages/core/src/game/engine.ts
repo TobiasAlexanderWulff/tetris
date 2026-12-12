@@ -2,18 +2,33 @@ import type {
   EngineConfig,
   EngineEvent,
   InputEvent,
+  LockCause,
   PieceState,
   Rotation,
   Snapshot,
   TetrominoId,
   Vec2,
 } from '../types';
+import { INITIAL_PROGRESS, scorePlacement, type Progress } from './scoring';
 import { BagRandomizer } from '../random/bag';
 import { TETROMINO_SHAPES } from '../pieces/tetromino';
 import { applyRotation, getKickTable } from '../rotations/srs';
 import { BoardSpec, clearFullRows, collides, createGrid, place } from '../board/board';
 
-/** Default engine configuration suitable for tests and MVP. */
+/** Half turns on J, L and T try these offsets in order. */
+const HALF_TURN_KICKS = [
+  { x: 0, y: 0 },
+  { x: 0, y: 1 },
+  { x: 0, y: -1 },
+  { x: 1, y: 0 },
+  { x: -1, y: 0 },
+  { x: 1, y: 1 },
+  { x: -1, y: 1 },
+  { x: 1, y: -1 },
+  { x: -1, y: -1 },
+] as const;
+
+/** Baseline rules shared by web rounds and tests unless the caller overrides them. */
 export const DEFAULT_CONFIG: EngineConfig = {
   width: 10,
   heightVisible: 20,
@@ -52,7 +67,7 @@ export const DEFAULT_CONFIG: EngineConfig = {
  * Internal engine state.
  */
 interface InternalState {
-  readonly config: EngineConfig;
+  config: EngineConfig;
   readonly spec: BoardSpec;
   readonly grid: Uint8Array;
   readonly bag: BagRandomizer;
@@ -65,12 +80,7 @@ interface InternalState {
   lockResetsUsed: number;
   accumulatorMs: number;
   events: EngineEvent[];
-  // M3 metrics
-  score: number;
-  level: number;
-  linesClearedTotal: number;
-  combo: number; // -1 when not in combo chain
-  b2b: boolean;
+  progress: Progress;
   // Drop counters for current piece
   softDropCells: number;
   hardDropCells: number;
@@ -78,11 +88,13 @@ interface InternalState {
 
 /**
  * Engine orchestrates piece spawn, movement, rotation, gravity and locking.
- * It is deterministic when given the same seed and sequence of InputEvents.
+ * Reproduce a round with the same seed, rules and ordered inputs on the same ticks.
  */
 export class Engine {
   private s: InternalState;
-  private inputQueue: InputEvent[] = [];
+  private gravityFraction = 0;
+  private readonly inputQueue: InputEvent[] = [];
+  private readonly listeners = new Set<(event: EngineEvent) => void>();
 
   /** Create an engine with configuration and optional seed. */
   constructor(config?: Partial<EngineConfig>, seed = 123456789) {
@@ -109,15 +121,16 @@ export class Engine {
       lockResetsUsed: 0,
       accumulatorMs: 0,
       events: [],
-      score: 0,
-      level: 0,
-      linesClearedTotal: 0,
-      combo: -1,
-      b2b: false,
+      progress: INITIAL_PROGRESS,
       softDropCells: 0,
       hardDropCells: 0,
     };
     this.spawnNext();
+  }
+
+  /** Change the half-turn rule for subsequent inputs without replacing the active round. */
+  setAllow180(enabled: boolean): void {
+    this.s.config = { ...this.s.config, allow180: enabled };
   }
 
   /** Queue a normalized input event. */
@@ -133,7 +146,7 @@ export class Engine {
     this.inputQueue.length = 0;
   }
 
-  /** Advance simulation by dtMs using a fixed 16.6667ms tick accumulator. */
+  /** Run one tick per 1/60 s of accumulated time, publishing events after each tick. */
   update(dtMs: number): void {
     const TICK_MS = 1000 / 60;
     this.s.accumulatorMs += dtMs;
@@ -141,10 +154,14 @@ export class Engine {
       this.processInputsUpToTick();
       this.fixedUpdate(TICK_MS);
       this.s.accumulatorMs -= TICK_MS;
+      this.publishEvents();
     }
   }
 
-  /** Get a render-friendly snapshot. */
+  /**
+   * Read state for the current tick. The board aliases the live grid for rendering.
+   * Treat it as read-only and use copySnapshot() to retain a frame across updates.
+   */
   getSnapshot(): Snapshot {
     const { spec, grid, active, hold, canHold, queue, lockMsLeft } = this.s;
     return {
@@ -158,37 +175,58 @@ export class Engine {
       canHold,
       next: queue.slice(0, this.s.config.showNext),
       timers: { lockMsLeft },
-      score: this.s.score,
-      level: this.s.level,
-      linesClearedTotal: this.s.linesClearedTotal,
+      score: this.s.progress.score,
+      level: this.s.progress.level,
+      linesClearedTotal: this.s.progress.linesClearedTotal,
     };
   }
 
-  /** Subscribe to engine events. Returns an unsubscribe function. */
-  subscribe(listener: (e: EngineEvent) => void): () => void {
-    // Simple immediate-drain every update; here we just expose a pump on demand
-    let disposed = false;
-    const interval = setInterval(() => {
-      if (disposed) return;
-      let e: EngineEvent | undefined;
-      // Drain events
-      while ((e = this.s.events.shift())) listener(e);
-    }, 0);
+  /** Capture an independent frame, including a copy of the complete board. */
+  copySnapshot(): Snapshot {
+    const snapshot = this.getSnapshot();
+    const { active, board } = snapshot;
+    return {
+      ...snapshot,
+      active: active && { ...active, position: { ...active.position } },
+      board: board.slice(),
+    };
+  }
+
+  /**
+   * Observe completed ticks synchronously. Subscribing before the first tick includes
+   * the initial spawn. No previous ticks are replayed. Unsubscribe takes effect immediately.
+   */
+  subscribe(listener: (event: EngineEvent) => void): () => void {
+    /** Keep repeated registrations of the same callback independently removable. */
+    const receive = (event: EngineEvent) => listener(event);
+    this.listeners.add(receive);
     return () => {
-      disposed = true;
-      clearInterval(interval);
+      this.listeners.delete(receive);
     };
   }
 
+  /** Deliver this tick in order. Subscriptions added during delivery start next tick. */
+  private publishEvents(): void {
+    if (!this.s.events.length) return;
+    const batch = this.s.events;
+    this.s.events = [];
+    const recipients = [...this.listeners];
+    for (const event of batch) {
+      for (const receive of recipients) {
+        if (this.listeners.has(receive)) receive(event);
+      }
+    }
+  }
+
+  /** Apply all queued inputs in timestamp order before moving under gravity. */
   private processInputsUpToTick(): void {
-    // For M1, process all queued inputs immediately each tick, ignoring timestamps.
-    // Events are sorted on enqueue for deterministic ordering.
     while (this.inputQueue.length) {
       const evt = this.inputQueue.shift()!;
       this.applyInput(evt);
     }
   }
 
+  /** Apply one command to the piece active at this point in the tick. */
   private applyInput(evt: InputEvent): void {
     switch (evt.type) {
       case 'MoveLeft':
@@ -203,19 +241,12 @@ export class Engine {
       case 'RotateCCW':
         this.tryRotate(-1);
         break;
-      case 'Rotate180':
-        // Ignore 180° for pieces where 180 has no visible effect (I, O, S, Z)
-        if (
-          this.s.active &&
-          (this.s.active.id === 'I' ||
-            this.s.active.id === 'O' ||
-            this.s.active.id === 'S' ||
-            this.s.active.id === 'Z')
-        ) {
-          break;
-        }
-        this.tryRotate(+2);
+      case 'Rotate180': {
+        // Earlier commands in this same tick may have replaced the active piece.
+        const id = this.s.active?.id;
+        if (this.s.config.allow180 && (id === 'J' || id === 'L' || id === 'T')) this.tryRotate(2);
         break;
+      }
       case 'SoftDropStart':
         this.s.softDropping = true;
         break;
@@ -231,11 +262,12 @@ export class Engine {
     }
   }
 
+  /** Advance gravity and lock delay for one simulation step. */
   private fixedUpdate(dtMs: number): void {
     // No active piece means the game is over; there is nothing to simulate.
     if (!this.s.active) return;
     // Gravity progression
-    const baseCps = this.lookupGravityCps(this.s.level);
+    const baseCps = this.lookupGravityCps(this.s.progress.level);
     const cps = this.s.softDropping ? baseCps * 20 : baseCps;
     const cellsToDrop = this.advanceGravity(dtMs, cps);
     for (let i = 0; i < cellsToDrop; i++) this.gravityStep();
@@ -243,10 +275,11 @@ export class Engine {
     // Lock countdown
     if (this.s.lockMsLeft !== null) {
       this.s.lockMsLeft -= dtMs;
-      if (this.s.lockMsLeft <= 0) this.lockActive();
+      if (this.s.lockMsLeft <= 0) this.lockActive('lockDelay');
     }
   }
 
+  /** Choose the speed of the highest configured level reached so far. */
   private lookupGravityCps(level: number): number {
     const table = this.s.config.gravityTable;
     const keys = Object.keys(table)
@@ -259,20 +292,20 @@ export class Engine {
     return last;
   }
 
+  /** Carry fractional cell movement across ticks and return whole cells due. */
   private advanceGravity(dtMs: number, cps: number): number {
     const cellsPerMs = cps / 1000;
     const cellsFloat = cellsPerMs * dtMs;
-    // accumulate fractional cells in accumulatorMs low bits? Keep simple for M1: round down
     let drop = 0;
-    this._gravFrac = (this._gravFrac ?? 0) + cellsFloat;
-    while (this._gravFrac >= 1) {
+    this.gravityFraction += cellsFloat;
+    while (this.gravityFraction >= 1) {
       drop++;
-      this._gravFrac -= 1;
+      this.gravityFraction -= 1;
     }
     return drop;
   }
-  private _gravFrac = 0;
 
+  /** Descend one cell or start the lock delay on contact. */
   private gravityStep(): void {
     const a = this.s.active;
     if (!a) return;
@@ -288,6 +321,7 @@ export class Engine {
     if (this.s.lockMsLeft === null) this.s.lockMsLeft = this.s.config.lockDelayMs;
   }
 
+  /** Move horizontally when the destination is free. */
   private tryShift(dx: number): void {
     const a = this.s.active;
     if (!a) return;
@@ -299,43 +333,12 @@ export class Engine {
     }
   }
 
-  private tryRotate(delta: number): void {
+  /** Apply the first legal offset for this rotation. */
+  private tryRotate(delta: -1 | 1 | 2): void {
     const a = this.s.active;
     if (!a) return;
     const to = applyRotation(a.rotation, delta);
-    // Determine kick table; for 180° rotation use a dedicated set of kicks
-    let kicks = getKickTable(a.id)[`${a.rotation}-${to}` as const] ?? undefined;
-    if (!kicks) {
-      // 180° rotation fallbacks (commonly used in fan SRS variants)
-      const basic180 = [
-        { x: 0, y: 0 },
-        { x: 0, y: 1 },
-        { x: 0, y: -1 },
-        { x: 1, y: 0 },
-        { x: -1, y: 0 },
-        { x: 1, y: 1 },
-        { x: -1, y: 1 },
-        { x: 1, y: -1 },
-        { x: -1, y: -1 },
-      ] as const;
-      const i180 = [
-        { x: 0, y: 0 },
-        { x: 0, y: 1 },
-        { x: 0, y: -1 },
-        { x: 1, y: 0 },
-        { x: -1, y: 0 },
-        { x: 2, y: 0 },
-        { x: -2, y: 0 },
-        { x: 1, y: 1 },
-        { x: -1, y: 1 },
-        { x: 1, y: -1 },
-        { x: -1, y: -1 },
-      ] as const;
-      kicks =
-        a.id === 'I'
-          ? (i180 as readonly { x: number; y: number }[])
-          : (basic180 as readonly { x: number; y: number }[]);
-    }
+    const kicks = delta === 2 ? HALF_TURN_KICKS : (getKickTable(a.id)[`${a.rotation}-${to}`] ?? []);
     for (const k of kicks) {
       const pos = { x: a.position.x + k.x, y: a.position.y + k.y };
       if (!collides(this.s.spec, this.s.grid, a.id, to, pos)) {
@@ -348,6 +351,7 @@ export class Engine {
     // No rotation if all kicks fail
   }
 
+  /** Move to the landing position and lock immediately, even at zero distance. */
   private hardDrop(): void {
     const active = this.s.active;
     if (!active) return;
@@ -360,9 +364,10 @@ export class Engine {
     }
     this.s.active = a;
     this.s.events.push({ type: 'HardDropped' });
-    this.lockActive();
+    this.lockActive('hardDrop');
   }
 
+  /** Swap the current piece or draw a replacement once per placement. */
   private holdSwap(): void {
     if (!this.s.canHold || !this.s.active) return;
     const currentId = this.s.active.id;
@@ -378,6 +383,7 @@ export class Engine {
     }
   }
 
+  /** Consume the first queued piece after replenishing the preview. */
   private spawnNext(resetHold: boolean = true): void {
     // ensure queue has at least one to consume
     this.fillQueue();
@@ -385,6 +391,7 @@ export class Engine {
     this.spawnSpecific(id, resetHold);
   }
 
+  /** Only report a hold after its replacement piece has spawned successfully. */
   private spawnSpecific(id: TetrominoId, resetHold: boolean = true): void {
     const spawnPos = this.spawnPosition(id);
     const rotation: Rotation = 0;
@@ -401,12 +408,12 @@ export class Engine {
     // reset per-piece drop counters
     this.s.softDropCells = 0;
     this.s.hardDropCells = 0;
-    this.s.events.push({ type: 'PieceSpawned', id });
+    this.s.events.push({ type: 'PieceSpawned', id, fromHold: !resetHold });
   }
 
+  /** Place the piece origin in the buffer, centered according to its shape. */
   private spawnPosition(id: TetrominoId): Vec2 {
     const width = this.s.spec.width;
-    // SRS spawn at top-center; use y = bufferRows - 1 to allow overhang
     const y = 0; // top row of combined buffer+visible space
     const x = Math.floor(width / 2);
     // Center adjustment for I and O pieces per SRS spawn conventions
@@ -415,12 +422,14 @@ export class Engine {
     return { x: x - 1, y };
   }
 
+  /** Ensure the queue covers the next spawn and all requested previews. */
   private fillQueue(): void {
     while (this.s.queue.length < this.s.config.showNext + 1) {
       this.s.queue.push(this.s.bag.next());
     }
   }
 
+  /** Extend the delay for a grounded piece within the configured reset limit. */
   private resetLockTimerOnMove(): void {
     // Only if active piece is grounded should this count as a reset
     if (!this.s.active) return;
@@ -440,7 +449,8 @@ export class Engine {
     }
   }
 
-  private lockActive(): void {
+  /** Report why the piece locked so observers can distinguish a hard drop from settling. */
+  private lockActive(cause: LockCause): void {
     const a = this.s.active;
     if (!a) return;
     // If piece is not actually grounded, ignore (can happen if timer elapsed but moved up)
@@ -450,70 +460,28 @@ export class Engine {
       return;
     }
     place(this.s.spec, this.s.grid, a.id, a.rotation, a.position);
-    this.s.events.push({ type: 'Locked' });
+    this.s.events.push({ type: 'Locked', cause });
     this.s.active = null;
     this.s.lockMsLeft = null;
     this.s.lockResetsUsed = 0;
-    // Clear lines
     const rows = clearFullRows(this.s.spec, this.s.grid);
-    // Capture whether the current clear continues an existing back-to-back chain.
-    // applyScoring updates the internal flag, so it must be read before scoring.
-    const wasB2b = this.s.b2b;
-    // Scoring and metrics
-    this.applyScoring(rows.length);
-    if (rows.length > 0)
-      this.s.events.push({
-        type: 'LinesCleared',
-        count: rows.length,
-        rows,
-        // Only a Tetris that follows another Tetris is an actual B2B clear.
-        b2b: wasB2b && rows.length === 4,
-        combo: Math.max(0, this.s.combo),
-      });
-    // After a lock, the next spawn should re-enable hold
-    this.spawnNext(/*resetHold*/ true);
+    const previous = this.s.progress;
+    const { progress, delta, b2b, combo } = scorePlacement(previous, this.s.config.scoring, {
+      lines: rows.length,
+      softDropCells: this.s.softDropCells,
+      hardDropCells: this.s.hardDropCells,
+    });
+    this.s.progress = progress;
+    if (delta !== 0) this.s.events.push({ type: 'ScoreChanged', delta, score: progress.score });
+    if (progress.level !== previous.level) {
+      this.s.events.push({ type: 'LevelChanged', level: progress.level });
+    }
+    if (rows.length)
+      this.s.events.push({ type: 'LinesCleared', count: rows.length, rows, b2b, combo });
+    this.spawnNext();
   }
 
-  /** Apply scoring, combo, b2b, and level progression for a lock event. */
-  private applyScoring(linesCleared: number): void {
-    const sc = this.s.config.scoring;
-    let base = 0;
-    if (linesCleared === 1) base = sc.single;
-    else if (linesCleared === 2) base = sc.double;
-    else if (linesCleared === 3) base = sc.triple;
-    else if (linesCleared === 4) base = sc.tetris;
-
-    // B2B handling (only for Tetris in M3)
-    if (linesCleared === 4) {
-      base = Math.round(base * (this.s.b2b ? sc.b2bMultiplier : 1));
-      this.s.b2b = true;
-    } else if (linesCleared > 0) {
-      this.s.b2b = false;
-    }
-
-    // Combo handling
-    if (linesCleared > 0) this.s.combo = this.s.combo + 1;
-    else this.s.combo = -1;
-    const comboBonus = this.s.combo > 0 ? sc.comboBase * this.s.combo : 0;
-
-    // Drop bonuses (per piece)
-    const dropBonus = this.s.softDropCells * sc.softPerCell + this.s.hardDropCells * sc.hardPerCell;
-
-    const delta = base + comboBonus + dropBonus;
-    if (delta !== 0) {
-      this.s.score += delta;
-      this.s.events.push({ type: 'ScoreChanged', delta, score: this.s.score });
-    }
-
-    // Lines + level
-    this.s.linesClearedTotal += linesCleared;
-    const newLevel = Math.floor(this.s.linesClearedTotal / sc.levelLines);
-    if (newLevel !== this.s.level) {
-      this.s.level = newLevel;
-      this.s.events.push({ type: 'LevelChanged', level: this.s.level });
-    }
-  }
-
+  /** Project the active shape onto its landing cells without modifying the grid. */
   private computeGhost(a: PieceState): Vec2[] {
     let y = a.position.y;
     for (;;) {
@@ -526,9 +494,7 @@ export class Engine {
   }
 }
 
-/**
- * Factory to create an Engine instance.
- */
+/** Use a fixed seed by default. The web session supplies a random seed for each round. */
 export function createEngine(config?: Partial<EngineConfig>, seed?: number): Engine {
   return new Engine(config, seed);
 }

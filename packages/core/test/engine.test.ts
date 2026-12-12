@@ -18,3 +18,21 @@ describe('engine basic lifecycle', () => {
     expect(slow.getSnapshot().active!.position.y).toBe(slowStart);
   });
 });
+
+describe('Snapshot lifetime', () => {
+  it('lends the grid to the renderer and isolates saved frames in both directions', () => {
+    const engine = createEngine({}, 5);
+    const view = engine.getSnapshot();
+    const saved = engine.copySnapshot();
+    expect(saved).toEqual(view);
+    engine.enqueueInput({ type: 'HardDrop', at: 0 });
+    engine.update(TICK_MS);
+    expect(view.board).toBe(engine.getSnapshot().board);
+    expect(view.board.filter(Boolean)).toHaveLength(4);
+    expect(saved.board.some(Boolean)).toBe(false);
+    expect(saved.active?.id).toBe('O');
+    expect(saved.score).toBe(0);
+    saved.board.fill(7);
+    expect(engine.getSnapshot().board.filter(Boolean)).toHaveLength(4);
+  });
+});

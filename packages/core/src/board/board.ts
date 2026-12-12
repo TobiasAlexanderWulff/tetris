@@ -94,8 +94,10 @@ export function clearFullRows(spec: BoardSpec, grid: Uint8Array): number[] {
   return cleared;
 }
 
+/** Board storage and rendered previews share one stable index for each piece. */
+const cellIndex = { I: 1, O: 2, T: 3, S: 4, Z: 5, J: 6, L: 7 } as const;
+
 /** Encodes a TetrominoId to a small integer 1..7. */
 export function encodeId(id: TetrominoId): number {
-  const map: Record<TetrominoId, number> = { I: 1, O: 2, T: 3, S: 4, Z: 5, J: 6, L: 7 };
-  return map[id];
+  return cellIndex[id];
 }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { blockSpawn } from './helpers/position';
 import { createEngine, type Engine, type InputEvent } from '../src';
 
 /**
@@ -10,13 +11,7 @@ import { createEngine, type Engine, type InputEvent } from '../src';
  */
 function reachGameOver(): Engine {
   const engine = createEngine({ gravityTable: { 0: 0 } }, 3);
-  const snapshot = engine.getSnapshot();
-  const rows = Math.min(3, snapshot.heightVisible + snapshot.bufferRows);
-  for (let y = 0; y < rows; y++) {
-    for (let x = 1; x < snapshot.width; x++) {
-      snapshot.board[y * snapshot.width + x] = 1;
-    }
-  }
+  blockSpawn(engine);
   engine.enqueueInput({ type: 'HardDrop', at: 0 });
   engine.update(17);
   return engine;
