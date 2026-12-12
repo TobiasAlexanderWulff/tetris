@@ -8,9 +8,10 @@ export class AudioService implements IAudio {
   private adapter: IAudioAdapter;
   private manifest: AudioManifest | null = null;
   private preloaded = false;
-  private pendingMusic: { kind: 'start'; id: string } | { kind: 'xfade'; id: string; seconds: number } | null = null;
-  private muted = false;
-  private volumes: Record<'master' | 'music' | 'sfx', number> = { master: 0.8, music: 0.6, sfx: 0.9 };
+  private pendingMusic:
+    | { kind: 'start'; id: string; opts?: { loop?: boolean; startAt?: number } }
+    | { kind: 'xfade'; id: string; seconds: number }
+    | null = null;
   private currentMusic: string | null = null;
   // Per-SFX cooldown in milliseconds to avoid chatter
   private cooldownMs = 40;
@@ -37,7 +38,7 @@ export class AudioService implements IAudio {
     if (this.pendingMusic) {
       const req = this.pendingMusic;
       this.pendingMusic = null;
-      if (req.kind === 'start') this.playMusic(req.id);
+      if (req.kind === 'start') this.playMusic(req.id, req.opts);
       else this.crossfade(req.id, req.seconds);
     }
   }
@@ -81,9 +82,9 @@ export class AudioService implements IAudio {
    * Start playing a music track immediately, replacing any current track.
    */
   playMusic(id: string, opts?: { loop?: boolean; startAt?: number }): void {
-    if (!this.manifest || !this.manifest.music[id]) return;
+    if (this.manifest && !this.manifest.music[id]) return;
     if (!this.preloaded) {
-      this.pendingMusic = { kind: 'start', id };
+      this.pendingMusic = { kind: 'start', id, opts };
       return;
     }
     this.currentMusic = id;
@@ -92,13 +93,14 @@ export class AudioService implements IAudio {
 
   /** Stop current music with optional fade-out. */
   stopMusic(opts?: { fadeSec?: number }): void {
+    this.pendingMusic = null;
     this.adapter.stopMusic({ fadeSec: opts?.fadeSec ?? 0 });
     this.currentMusic = null;
   }
 
   /** Crossfade from current music to a new track over the given duration. */
   crossfade(toId: string, seconds: number): void {
-    if (!this.manifest || !this.manifest.music[toId]) return;
+    if (this.manifest && !this.manifest.music[toId]) return;
     if (!this.preloaded) {
       this.pendingMusic = { kind: 'xfade', id: toId, seconds };
       return;
@@ -118,19 +120,16 @@ export class AudioService implements IAudio {
 
   /** Set linear volume for a bus and propagate to the adapter. */
   setVolume(kind: 'master' | 'music' | 'sfx', value: number): void {
-    const v = clamp01(value);
-    // Store local copy for potential future persistence via settings
-    this.volumes[kind] = v;
-    this.adapter.setBusVolume(kind, v);
+    this.adapter.setBusVolume(kind, clamp01(value));
   }
 
   /** Mute or unmute all output without losing bus volumes. */
   muteAll(flag: boolean): void {
-    this.muted = !!flag;
-    this.adapter.setMuted(this.muted);
+    this.adapter.setMuted(flag);
   }
 }
 
+/** Limit user-supplied gain to the linear range exposed by the controls. */
 function clamp01(n: number): number {
   if (Number.isNaN(n)) return 0;
   return Math.max(0, Math.min(1, n));

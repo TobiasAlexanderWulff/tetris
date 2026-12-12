@@ -1,64 +1,55 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import type { EngineEvent } from '@tetris/core';
-import type { IAudio } from './types';
-import { attachAudioToEngine } from './events';
+import { audioEventHandler, attachAudioToEngine } from './events';
 
-class FakeEngine {
-  listener: ((e: EngineEvent) => void) | null = null;
-  subscribe(fn: (e: EngineEvent) => void): () => void {
-    this.listener = fn;
-    return () => {
-      this.listener = null;
-    };
-  }
-  emit(e: EngineEvent): void {
-    this.listener?.(e);
-  }
-}
+describe('Game sound effects', () => {
+  it('uses a single impact on hard drops and keeps the normal lock sound', () => {
+    const playSfx = vi.fn();
+    const emit = audioEventHandler({ playSfx });
+    emit({ type: 'HardDropped' });
+    emit({ type: 'Locked', cause: 'hardDrop' });
+    expect(playSfx.mock.calls).toEqual([['hard_drop']]);
+    emit({ type: 'Locked', cause: 'lockDelay' });
+    expect(playSfx.mock.calls).toEqual([['hard_drop'], ['lock']]);
+  });
 
-class FakeAudio implements IAudio {
-  calls: Array<{ m: string; id?: string }> = [];
-  async preload(): Promise<void> {/* no-op */}
-  async resumeOnUserGesture(): Promise<void> {/* no-op */}
-  playSfx(id: string): void { this.calls.push({ m: 'sfx', id }); }
-  playMusic(): void { this.calls.push({ m: 'music' }); }
-  stopMusic(): void { this.calls.push({ m: 'stop' }); }
-  crossfade(): void { this.calls.push({ m: 'xfade' }); }
-  playIfIdle(): void { /* no-op */ }
-  setVolume(): void {/* no-op */}
-  muteAll(): void {/* no-op */}
-}
+  it('only confirms a successful hold spawn', () => {
+    const playSfx = vi.fn();
+    const emit = audioEventHandler({ playSfx });
+    emit({ type: 'PieceSpawned', id: 'S' });
+    emit({ type: 'PieceSpawned', id: 'I', fromHold: true });
+    emit({ type: 'PieceSpawned', id: 'J', fromHold: false });
+    expect(playSfx.mock.calls).toEqual([['hold']]);
+  });
 
-describe('attachAudioToEngine', () => {
-  it('maps engine events to SFX and unsubscribes cleanly', () => {
-    const eng = new FakeEngine();
-    const audio = new FakeAudio();
-    const off = attachAudioToEngine(eng as unknown as { subscribe: (fn: (e: EngineEvent) => void) => () => void }, audio);
+  it('keeps the normal clear beneath the stronger four-line accent', () => {
+    const playSfx = vi.fn();
+    const emit = audioEventHandler({ playSfx });
+    emit({ type: 'LinesCleared', count: 2, rows: [0, 1] });
+    emit({ type: 'LinesCleared', count: 4, rows: [0, 1, 2, 3], b2b: true, combo: 2 });
+    expect(playSfx.mock.calls).toEqual([['line_clear'], ['line_clear', { gain: 0.4 }], ['tetris']]);
+  });
 
-    eng.emit({ type: 'PieceRotated' });
-    eng.emit({ type: 'HardDropped' });
-    eng.emit({ type: 'Locked' });
-    eng.emit({ type: 'LinesCleared', count: 1, rows: [0], b2b: false, combo: 0 });
-    eng.emit({ type: 'LinesCleared', count: 4, rows: [0,1,2,3], b2b: true, combo: 2 });
-    eng.emit({ type: 'LevelChanged', level: 2 });
-    eng.emit({ type: 'GameOver' });
-
-    const ids = audio.calls.filter(c => c.m === 'sfx').map(c => c.id);
-    expect(ids).toEqual([
-      'rotate',
-      'hard_drop',
-      'lock',
-      'line_clear',
-      'line_clear',
-      'tetris',
-      'level_up',
-      'game_over',
-    ]);
-
-    // Unsubscribe and ensure no further calls are recorded
+  it('maps the other game events and unsubscribes cleanly', () => {
+    let listener: ((e: EngineEvent) => void) | undefined;
+    const playSfx = vi.fn();
+    const off = attachAudioToEngine(
+      {
+        /** Capture the engine subscriber until explicitly disconnected. */
+        subscribe(callback) {
+          listener = callback;
+          return () => {
+            listener = undefined;
+          };
+        },
+      },
+      { playSfx },
+    );
+    listener?.({ type: 'PieceRotated' });
+    listener?.({ type: 'LevelChanged', level: 2 });
+    listener?.({ type: 'GameOver' });
     off();
-    eng.emit({ type: 'PieceRotated' });
-    const idsAfter = audio.calls.filter(c => c.m === 'sfx').map(c => c.id);
-    expect(idsAfter).toEqual(ids);
+    listener?.({ type: 'PieceRotated' });
+    expect(playSfx.mock.calls).toEqual([['rotate'], ['level_up'], ['game_over']]);
   });
 });

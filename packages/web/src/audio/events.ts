@@ -3,12 +3,14 @@ import type { IAudio } from './types';
 
 /**
  * Create a handler that maps EngineEvents to audio calls.
- * Use this to fan-out a single engine subscription to multiple consumers
- * to avoid draining events multiple times.
+ * The session forwards each tick to audio and UI in the same order.
  */
-export function audioEventHandler(audio: IAudio) {
+export function audioEventHandler(audio: Pick<IAudio, 'playSfx'>) {
   return (e: EngineEvent): void => {
     switch (e.type) {
+      case 'PieceSpawned':
+        if (e.fromHold) audio.playSfx('hold');
+        break;
       case 'PieceRotated':
         audio.playSfx('rotate');
         break;
@@ -16,11 +18,16 @@ export function audioEventHandler(audio: IAudio) {
         audio.playSfx('hard_drop');
         break;
       case 'Locked':
-        audio.playSfx('lock');
+        if (e.cause !== 'hardDrop') audio.playSfx('lock');
         break;
       case 'LinesCleared': {
-        audio.playSfx('line_clear');
-        if (e.count === 4 || e.b2b) audio.playSfx('tetris');
+        if (e.count === 4 || e.b2b) {
+          // Keep the familiar clear transient underneath the four-line accent.
+          audio.playSfx('line_clear', { gain: 0.4 });
+          audio.playSfx('tetris');
+        } else {
+          audio.playSfx('line_clear');
+        }
         break;
       }
       case 'LevelChanged':
@@ -36,12 +43,12 @@ export function audioEventHandler(audio: IAudio) {
 }
 
 /**
- * Deprecated: direct subscription drains engine events multiple times if used alongside
- * other subscribers. Prefer `audioEventHandler(audio)` + a single engine.subscribe in UI.
+ * Attach audio to an engine without a web session. Dispose the returned subscription
+ * before attaching another audio handler to avoid playing each effect twice.
  */
 export function attachAudioToEngine(
   engine: { subscribe(listener: (e: EngineEvent) => void): () => void },
-  audio: IAudio,
+  audio: Pick<IAudio, 'playSfx'>,
 ): () => void {
   const handler = audioEventHandler(audio);
   return engine.subscribe(handler);

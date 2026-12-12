@@ -91,3 +91,39 @@ describe('AudioService', () => {
     expect(seq).toContain('stopMusic');
   });
 });
+
+describe('Music while waiting for the first gesture and decoding', () => {
+  it('preserves a queued start offset and loop setting while loading', async () => {
+    const adapter = new FakeAdapter();
+    const audio = new AudioService(adapter);
+    const loading = audio.preload(manifest());
+    audio.playMusic('theme_main', { startAt: 2, loop: false });
+    expect(adapter.calls).toEqual([]);
+    await loading;
+    expect(adapter.calls).toEqual([
+      { m: 'startMusic', args: ['theme_main', { startAt: 2, loop: false }] },
+    ]);
+  });
+
+  it('honors only the latest requested track even when selected before preload', async () => {
+    const adapter = new FakeAdapter();
+    const audio = new AudioService(adapter);
+    audio.crossfade('menu', 0.6);
+    audio.crossfade('theme_main', 0.8);
+    await audio.preload({
+      ...manifest(),
+      music: { ...manifest().music, menu: { url: '/menu.ogg' } },
+    });
+    expect(adapter.calls).toEqual([{ m: 'crossfade', args: ['theme_main', 0.8] }]);
+  });
+
+  it('does not resurrect a cancelled request when decoding finishes', async () => {
+    const adapter = new FakeAdapter();
+    const audio = new AudioService(adapter);
+    const loading = audio.preload(manifest());
+    audio.crossfade('theme_main', 0.8);
+    audio.stopMusic();
+    await loading;
+    expect(adapter.calls.map((call) => call.m)).toEqual(['stopMusic']);
+  });
+});

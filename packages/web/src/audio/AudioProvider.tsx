@@ -1,9 +1,17 @@
 import React from 'react';
-import { useSettings } from '../state/settings';
+import { useSettings, type Settings } from '../state/settings';
 import type { IAudio } from './types';
 import { AudioService } from './AudioService';
 import { WebAudioAdapter } from './WebAudioAdapter';
 import { audioManifest } from './manifest';
+
+/** Apply all four user settings in a consistent order, including during mute. */
+export function applyAudioSettings(audio: IAudio, settings: Settings['audio']): void {
+  audio.setVolume('master', settings.master);
+  audio.setVolume('music', settings.music);
+  audio.setVolume('sfx', settings.sfx);
+  audio.muteAll(settings.muted);
+}
 
 const AudioCtx = React.createContext<IAudio | null>(null);
 
@@ -23,16 +31,8 @@ export function AudioProvider({ children }: { children: React.ReactNode }): JSX.
 
   // Sync volumes/mute from settings
   React.useEffect(() => {
-    const audio = audioRef.current!;
-    try {
-      audio.setVolume('master', settings.audio.master);
-      audio.setVolume('music', settings.audio.music);
-      audio.setVolume('sfx', settings.audio.sfx);
-      audio.muteAll(settings.audio.muted);
-    } catch {
-      // In test/jsdom or non-WebAudio envs, ignore initialization errors.
-    }
-  }, [settings.audio.master, settings.audio.music, settings.audio.sfx, settings.audio.muted]);
+    applyAudioSettings(audioRef.current!, settings.audio);
+  }, [settings.audio]);
 
   // Resume on first user gesture (required by autoplay policies)
   React.useEffect(() => {
@@ -40,21 +40,18 @@ export function AudioProvider({ children }: { children: React.ReactNode }): JSX.
     const onGesture = () => {
       if (resumedRef.current) return;
       resumedRef.current = true;
-      // Resume then preload assets; AudioService defers music requests until preload completes
+      // The game selects the track. Loading only activates the latest pending request.
       void audio.resumeOnUserGesture().catch(() => {
-        // Ignore resume errors in non-WebAudio environments (e.g., jsdom tests)
+        // Gameplay remains available if the browser blocks audio.
       });
-      void audio.preload(audioManifest)
-        .then(() => {
-          // Start menu ambience only if idle (won't override a pending gameplay request)
-          audio.playIfIdle?.('menu_ambient', { loop: true });
-        })
-        .catch(() => {/* ignore in tests */});
+      void audio.preload(audioManifest).catch(() => {
+        // Keep the game usable in browsers without Web Audio.
+      });
       window.removeEventListener('pointerdown', onGesture);
       window.removeEventListener('keydown', onGesture);
     };
     window.addEventListener('pointerdown', onGesture, { passive: true });
-    window.addEventListener('keydown', onGesture, { passive: true } as unknown as AddEventListenerOptions);
+    window.addEventListener('keydown', onGesture, { passive: true });
     return () => {
       window.removeEventListener('pointerdown', onGesture);
       window.removeEventListener('keydown', onGesture);

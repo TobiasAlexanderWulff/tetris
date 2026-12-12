@@ -1,44 +1,40 @@
 import type { AudioManifest, IAudioAdapter } from './types';
 
-/**
- * Minimal Web Audio adapter. It owns the AudioContext, gain buses, and decoded buffers.
- * The implementation is intentionally conservative for MVP and designed to be
- * easily unit-tested via dependency injection if needed.
- */
+/** Gain controls shared by the live and offline graphs. */
+type Bus = 'master' | 'music' | 'sfx';
+
+/** Own the audio context, decoded buffers and the independent music and effect buses. */
 export class WebAudioAdapter implements IAudioAdapter {
-  private ctx: AudioContext | null = null;
-  private master: GainNode | null = null;
-  private musicBus: GainNode | null = null;
-  private sfxBus: GainNode | null = null;
+  private ctx: AudioContext | OfflineAudioContext | null = null;
+  private buses: Record<Bus, GainNode> | null = null;
+  private readonly levels = { master: 0.8, music: 0.6, sfx: 0.9 };
+  private muted = false;
   private manifest: AudioManifest | null = null;
   private buffers = new Map<string, AudioBuffer>();
   private currentMusic: { id: string; node: AudioBufferSourceNode; gain: GainNode } | null = null;
 
-  /** Lazily create the AudioContext and bus graph. */
-  private ensureCtx(): AudioContext {
+  /** Use a live browser context by default, or an offline context for sample-level tests. */
+  constructor(
+    private readonly createContext: () => AudioContext | OfflineAudioContext = browserContext,
+  ) {}
+
+  /** Lazily create the audio context and bus graph. */
+  private ensureCtx(): AudioContext | OfflineAudioContext {
     if (!this.ctx) {
-      const W = window as unknown as {
-        AudioContext?: typeof AudioContext;
-        webkitAudioContext?: typeof AudioContext;
-      };
-      const Ctor = W.AudioContext ?? W.webkitAudioContext;
-      if (!Ctor) throw new Error('Web Audio is not supported in this environment');
-      const ctx = new Ctor({ latencyHint: 'interactive' } as AudioContextOptions);
+      const ctx = this.createContext();
       const master = ctx.createGain();
       const music = ctx.createGain();
       const sfx = ctx.createGain();
       music.connect(master);
       sfx.connect(master);
       master.connect(ctx.destination);
-      master.gain.value = 0.8;
-      music.gain.value = 0.6;
-      sfx.gain.value = 0.9;
+      this.buses = { master, music, sfx };
+      master.gain.value = this.target('master');
+      music.gain.value = this.target('music');
+      sfx.gain.value = this.target('sfx');
       this.ctx = ctx;
-      this.master = master;
-      this.musicBus = music;
-      this.sfxBus = sfx;
     }
-    return this.ctx!;
+    return this.ctx;
   }
 
   /** Preload and decode manifest assets. */
@@ -82,13 +78,13 @@ export class WebAudioAdapter implements IAudioAdapter {
   /** Play a decoded one‑shot SFX buffer. */
   playSfx(id: string, opts: { detuneCents?: number; gain?: number }): void {
     if (!this.manifest) return;
-    const ctx = this.ensureCtx();
     const def = this.manifest.sfx[id];
     if (!def) return;
     const key = `sfx:${id}`;
     const buf = this.buffers.get(key);
     if (!buf) return;
 
+    const ctx = this.ensureCtx();
     const src = ctx.createBufferSource();
     src.buffer = buf;
     const g = ctx.createGain();
@@ -96,7 +92,7 @@ export class WebAudioAdapter implements IAudioAdapter {
     g.gain.value = (opts.gain ?? 1) * base;
     if (typeof src.detune !== 'undefined' && opts.detuneCents) src.detune.value = opts.detuneCents;
     src.connect(g);
-    g.connect(this.sfxBus!);
+    g.connect(this.buses!.sfx);
     const when = ctx.currentTime;
     src.start(when);
     // Auto stop
@@ -130,7 +126,7 @@ export class WebAudioAdapter implements IAudioAdapter {
     const g = ctx.createGain();
     g.gain.value = def.gain ?? 1;
     src.connect(g);
-    g.connect(this.musicBus!);
+    g.connect(this.buses!.music);
 
     src.loop = opts.loop ?? def.loop ?? true;
     if (def.loopStart != null) src.loopStart = def.loopStart;
@@ -226,30 +222,46 @@ export class WebAudioAdapter implements IAudioAdapter {
     }
   }
 
-  /** Adjust a bus volume immediately. */
-  setBusVolume(kind: 'master' | 'music' | 'sfx', value: number): void {
-    const ctx = this.ensureCtx();
-    const node = kind === 'master' ? this.master : kind === 'music' ? this.musicBus : this.sfxBus;
-    const g = node!.gain;
-    try {
-      g.cancelScheduledValues(ctx.currentTime);
-      g.setValueAtTime(value, ctx.currentTime);
-    } catch {
-      g.value = value;
-    }
+  /** Change a requested level even while the output is muted or the context is not ready. */
+  setBusVolume(kind: Bus, value: number): void {
+    if (this.levels[kind] === value) return;
+    this.levels[kind] = value;
+    if (kind !== 'master' || !this.muted) this.rampBus(kind);
   }
 
-  /** Mute/unmute master with a fast ramp to avoid clicks. */
+  /** Mute the output independently of the requested master volume. */
   setMuted(flag: boolean): void {
-    const ctx = this.ensureCtx();
-    const target = flag ? 0 : this.master!.gain.value || 1;
-    const now = ctx.currentTime;
-    try {
-      this.master!.gain.cancelScheduledValues(now);
-      this.master!.gain.setValueAtTime(this.master!.gain.value, now);
-      this.master!.gain.linearRampToValueAtTime(target, now + 0.02);
-    } catch {
-      this.master!.gain.value = target;
-    }
+    if (this.muted === flag) return;
+    this.muted = flag;
+    this.rampBus('master');
   }
+
+  /** The current AudioParam may be mid-ramp. Only user settings determine the destination. */
+  private target(kind: Bus): number {
+    return kind === 'master' && this.muted ? 0 : this.levels[kind];
+  }
+
+  /** Retarget a gain over 20 ms, preserving the current amplitude during rapid edits. */
+  private rampBus(kind: Bus): void {
+    if (!this.ctx || !this.buses) return;
+    const gain = this.buses[kind].gain;
+    const now = this.ctx.currentTime;
+    if (typeof gain.cancelAndHoldAtTime === 'function') {
+      gain.cancelAndHoldAtTime(now);
+    } else {
+      const current = gain.value;
+      gain.cancelScheduledValues(now);
+      gain.setValueAtTime(current, now);
+    }
+    gain.linearRampToValueAtTime(this.target(kind), now + 0.02);
+  }
+}
+
+/** Open a live context after the first user gesture. */
+function browserContext(): AudioContext {
+  const browser = window as Window &
+    typeof globalThis & { webkitAudioContext?: typeof AudioContext };
+  const Context = browser.AudioContext ?? browser.webkitAudioContext;
+  if (!Context) throw new Error('Web Audio is not supported in this environment');
+  return new Context({ latencyHint: 'interactive' });
 }
