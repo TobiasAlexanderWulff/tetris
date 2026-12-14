@@ -1,10 +1,10 @@
 # M6 · Technische und gestalterische Abnahme für v2.0.0
 
-**14. Dezember 2026 · Lokal und auf GitHub bestanden, Veröffentlichung offen** · [Roadmap](../product/v2.0.0-plan.md#m6--abnahme-und-veröffentlichung) · [Produktvision](../product/Produktvision.md) · [arc42](../architecture/arc42-current.md)
+**14. Dezember 2026 · Für v2.0.0 freigegeben** · [Roadmap](../product/v2.0.0-plan.md#m6--abnahme-und-veröffentlichung) · [Produktvision](../product/Produktvision.md) · [arc42](../architecture/arc42-current.md)
 
 Die lokale Prüfung hat zwei Fehler aufgedeckt. Der Vorgänger entfernte beim Rückwechsel die Wahl von Ort und Steinmotiven. Im kurzen Querformat verschwand der eigene Rang teilweise hinter dem unteren Rand der Liste. Beide Fehler sind korrigiert und im Browser nachgeprüft.
 
-**Für die Freigabe fehlen** eine Partie auf einem echten Smartphone und der persönliche Hörvergleich. Die Paketversionen bleiben bei `0.1.0`.
+**Die Abnahme ist abgeschlossen.** Die Rückmeldungen zum [Smartphone-Test](#smartphone-test) und zum [Hörvergleich](#hörvergleich) waren positiv. Root, Core und Web tragen die Version `2.0.0`.
 
 ## Geprüfter Stand
 
@@ -95,10 +95,16 @@ node packages/web/e2e/measure.mjs 5191 5190
 
 Die Messung verwendet fünf frische Browserprofile pro Build in wechselnder Reihenfolge bei 1366 × 768 und einfacher Pixeldichte. Sie erfasst je drei Sekunden `requestAnimationFrame` während derselben acht Tasteneingaben mit zufälliger Steinfolge. Der Start erfolgt per Mausklick, weil beim ersten Enter im Vorgänger kein Musikstart registriert wurde. Erfasst wird der Aufruf von `AudioBufferSourceNode.start`. Die Zeit bis zum hörbaren Signal und die Bildausgabe auf einem konkreten Display bleiben geräteabhängig.
 
-## Noch offen
+## Smartphone-Test
 
-Der [Release-Spieltest](Release-Spieltest.md) stellt den unveränderten Build im lokalen WLAN bereit. Der Leitfaden, die Hörproben und die optionale Rückmeldung laufen getrennt vom Spiel. Die folgenden Punkte werden erst mit den tatsächlichen Ergebnissen abgeschlossen.
+Am 14. Dezember 2026 kam die Rückmeldung zum Test auf einem echten Smartphone. Die Darstellung gefiel. Modell, Browser und Einzelergebnisse zu den Gesten und Ausrichtungen wurden nicht angegeben. Der [Leitfaden](Release-Spieltest.md#eine-partie-und-zwei-hörproben) beschreibt den Ablauf für eine Wiederholung.
 
-1. **Smartphone.** Modell, Browser und Ausrichtung festhalten. Mit sichtbarer Browserleiste den ersten Gestenhinweis, Hold, Drehen, Wischen, die letzte Reihe und eine längere freie Partie prüfen. In der Pause Ort und Ausrichtung wechseln. Die Stellung muss verdeckt und nach dem Fortsetzen steuerbar bleiben.
-2. **Hören.** Bei vertrauter Lautstärke mit Kopfhörern und Handylautsprecher dieselbe Passage vergleichen. Auf Schleifenübergänge, T und Quadrat, 4 + 4, Pause und direkten Neustart achten. Die Melodie soll beim schnelleren Spiel leicht zu verfolgen bleiben.
-3. **Freigabe.** Nach den beiden Rückmeldungen über Paketversionen, Tag und Veröffentlichung entscheiden. Bei einem neuen Release-Commit dessen CI-Lauf und Prüfsumme mit dem Spieltest abgleichen. Ändert sich der Build, die betroffenen Prüfungen wiederholen.
+## Hörvergleich
+
+Am 14. Dezember 2026 fiel der persönliche Hörvergleich insgesamt positiv aus. Die [Hörproben](Release-Spieltest.md#eine-partie-und-zwei-hörproben) zeigen die Steinmotive und die 4 + 4-Combo sowie die Übergänge bei Pause, Fortsetzen und Spielende. Die Rückmeldung gilt für den Gesamteindruck. Einzelbewertungen für Handylautsprecher und Kopfhörer liegen nicht vor.
+
+## Freigabe
+
+Das [Release v2.0.0](https://github.com/TobiasAlexanderWulff/tetris/releases/tag/v2.0.0) bündelt die [Änderungen](../../CHANGELOG.md) und den Web-Build. Zwischen dem Spieltest und der Freigabe änderten sich nur Paketversionen und Dokumentation. Der Tag `v2.0.0` verweist auf den Release-Commit. Die [CI-Läufe auf `main`](https://github.com/TobiasAlexanderWulff/tetris/actions/workflows/ci.yml?query=branch%3Amain) weisen den Commit und die Prüfsumme aus.
+
+Zur Kontrolle des Downloads `sha256sum -c tetris-v2.0.0-web.zip.sha256` im Ordner mit beiden Dateien ausführen. Die Prüfsumme der ZIP-Datei gilt für das Archiv. Die [M6-Prüfsumme](#geprüfter-stand) bezieht sich auf die entpackten Dateien.

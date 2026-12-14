@@ -121,7 +121,7 @@ Erst beim Bestätigen übernimmt der Einstellungsanbieter die Wahl. `GameSession
 
 ## 7. Verteilungssicht
 
-`pnpm run build` erzeugt zuerst die Web-App in `packages/web/dist/` und danach die separate Core-Ausgabe in `packages/core/dist/`. Vite bündelt den Spielkern bereits in der Web-App. Für eine statische Auslieferung genügt der Inhalt von `packages/web/dist/` mit den Dateien unter `/audio/` und `/fonts/` ab der Serverwurzel. Die Testeinstiege für [Reihe zehn](../../packages/web/src/test/roof.tsx) und [Combos](../../packages/web/src/test/combo.tsx) sind nur am Entwicklungsserver verfügbar und überspringen die Ranglisteneinreichung. Der [Hörvergleich](../../packages/web/src/test/listening.ts) verwendet den Audiodienst mit der Uhr eines OfflineAudioContext. Die [CI](../../.github/workflows/ci.yml) protokolliert den Commit und die SHA-256-Prüfsumme des Web-Builds und prüft das Spiel in Chromium. Sie enthält keinen Veröffentlichungsschritt.
+`pnpm run build` erzeugt zuerst die Web-App in `packages/web/dist/` und danach die separate Core-Ausgabe in `packages/core/dist/`. Vite bündelt den Spielkern bereits in der Web-App. Für eine statische Auslieferung genügt der Inhalt von `packages/web/dist/` mit den Dateien unter `/audio/` und `/fonts/` ab der Serverwurzel. Die Testeinstiege für [Reihe zehn](../../packages/web/src/test/roof.tsx) und [Combos](../../packages/web/src/test/combo.tsx) sind nur am Entwicklungsserver verfügbar und überspringen die Ranglisteneinreichung. Der [Hörvergleich](../../packages/web/src/test/listening.ts) verwendet den Audiodienst mit der Uhr eines OfflineAudioContext. Das [Release v2.0.0](https://github.com/TobiasAlexanderWulff/tetris/releases/tag/v2.0.0) stellt die statischen Dateien als ZIP mit [Prüfsumme](../quality/Abnahme-v2.0.0.md#freigabe) bereit. Die [CI](../../.github/workflows/ci.yml) protokolliert den Commit und die SHA-256-Prüfsumme des Web-Builds und prüft das Spiel in Chromium. Sie enthält keinen Veröffentlichungsschritt.
 
 ## 8. Querschnittliche Konzepte
 
@@ -168,8 +168,8 @@ Die [Sortierung](../../packages/web/src/highscore/ranking.ts) bevorzugt mehr Pun
 ## 11. Risiken und technische Schulden
 
 - Browserprofil, Protokoll, Host und Port bestimmen den Zugriff auf lokale Daten. Gleichzeitige Schreibzugriffe oder ein Tab-Absturz können eine [Wiederherstellung über mehrere Schlüssel](../quality/Highscores-plan.md) verhindern.
-- Die [M4-Messung](../product/Partie-plan.md#lokale-abnahme) ergab 4,82 MiB Dateien und 23,86 MiB dekodierte Samples bei 48 kHz Ausgabe. Ladezeit und Höreindruck auf einem echten Smartphone bleiben offen.
-- Die [M6-Prüfung auf GitHub](../quality/Abnahme-v2.0.0.md#github-actions) bestätigt den Web-Build des Release-Spieltests. Der Test auf einem echten Smartphone und der persönliche Hörvergleich stehen aus.
+- Die [M4-Messung](../product/Partie-plan.md#lokale-abnahme) ergab 4,82 MiB Dateien und 23,86 MiB dekodierte Samples bei 48 kHz Ausgabe. Der [persönliche Hörvergleich](../quality/Abnahme-v2.0.0.md#hörvergleich) fiel positiv aus. Für die Ladezeit auf dem Smartphone liegt kein Messwert vor.
+- Die [M6-Prüfung auf GitHub](../quality/Abnahme-v2.0.0.md#github-actions) bestätigt den Web-Build des Release-Spieltests. Beim [Test auf einem echten Smartphone](../quality/Abnahme-v2.0.0.md#smartphone-test) war der visuelle Gesamteindruck positiv.
 
 ## 12. Glossar
 

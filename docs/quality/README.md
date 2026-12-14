@@ -1,6 +1,6 @@
 # Qualitätsprüfung
 
-**[M6 · Technische und gestalterische Abnahme für v2.0.0](Abnahme-v2.0.0.md)** dokumentiert den lokal und auf GitHub geprüften Build, den Bildvergleich und die offenen Freigabepunkte.
+**[M6 · Technische und gestalterische Abnahme für v2.0.0](Abnahme-v2.0.0.md)** ist abgeschlossen. Der Build bestand die lokalen Prüfungen und die CI. Smartphone-Test und Hörvergleich fielen positiv aus. Die [Freigabe](Abnahme-v2.0.0.md#freigabe) verweist auf das Release und erklärt die Prüfung des Downloads.
 
 ## Rückblick auf die Prüfung vor v1.0.0
 
@@ -8,7 +8,7 @@
 
 Alle sechs Arbeitspakete sind auf `dev` gesichert. In zwei frischen Kopien mit Node.js 20.20.2 und 24.22.3 bestanden jeweils Lint, Typprüfung, 277 Tests, beide Builds und acht Chromium-Tests. Die Build-Ausgaben waren bytegleich. [GitHub Actions](Documentation-plan.md#5-github-und-offene-abnahme) bestätigte den Projektcheck und die acht Chromium-Tests für `e7d0df0`. Die separate lokale [Pegelprüfung](Sound-plan.md#messung-wiederholen) bestand alle 13 Schritte.
 
-**Vor der Freigabe offen** bleiben [Touch-Gesten auf einem Smartphone](Interface-plan.md#tests-und-offene-geräteprüfung) und die [Hörprobe mit Kopfhörern und Handylautsprecher](Sound-plan.md#3-abnahme-und-offene-hörprobe). Die Prüfliste unten dient zur Wiederholung am vorgesehenen Release-Stand.
+**In dieser ersten Qualitätsrunde** blieben [Touch-Gesten auf einem Smartphone](Interface-plan.md#tests-und-offene-geräteprüfung) und die [Hörprobe mit Kopfhörern und Handylautsprecher](Sound-plan.md#3-abnahme-und-offene-hörprobe) offen. Die Prüfliste unten dient zur Wiederholung am vorgesehenen Release-Stand.
 
 ## Arbeitspakete
 

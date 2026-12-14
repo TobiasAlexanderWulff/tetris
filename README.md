@@ -2,6 +2,20 @@
 
 A modern, guideline-inspired Tetris built with TypeScript, React, Vite, and Canvas 2D.
 
+[What's new in v2.0.0](CHANGELOG.md) · [Download the web build](https://github.com/TobiasAlexanderWulff/tetris/releases/tag/v2.0.0)
+
+## Play the release
+
+Extract `tetris-v2.0.0-web.zip` and serve the extracted folder at the root of
+a static web server. For a local game, run the following command in the folder
+containing `index.html` and open [the game](http://127.0.0.1:8080/).
+
+```bash
+python3 -m http.server 8080 --bind 127.0.0.1
+```
+
+Keep the same address and browser profile to reuse local scores and settings.
+
 ## Quick start
 
 Development happens on `dev`. The [local M6 build](docs/quality/Abnahme-v2.0.0.md)
@@ -54,10 +68,10 @@ packages/
 
 - [Current architecture in arc42 format](docs/architecture/arc42-current.md) follows a move from input to rendering, sound and the local leaderboard.
 - [Release playtest](docs/quality/Release-Spieltest.md) pairs the verified M6 build with a separate phone guide, listening examples and local feedback notes.
-- [M6 acceptance report](docs/quality/Abnahme-v2.0.0.md) covers the verified CI build, performance, screenshots and outstanding device checks.
+- [M6 acceptance report](docs/quality/Abnahme-v2.0.0.md) covers the verified CI build, performance, screenshots, smartphone feedback and listening tests.
 - [Earlier acceptance report](docs/quality/Documentation-plan.md) records the pre-1.0 checks on two Node.js versions.
 - [Original arc42 assessment](docs/architecture/arc42.md) and [inventory](docs/inventory/2026-12-12.md) document the starting point at `1f317df` and the local files present during the inventory.
-- [Product vision](docs/product/Produktvision.md) and [v2.0.0 roadmap](docs/product/v2.0.0-plan.md) describe the planned 8-bit experience, implementation milestones and acceptance criteria.
+- [Product vision](docs/product/Produktvision.md) and [v2.0.0 roadmap](docs/product/v2.0.0-plan.md) describe the 8-bit experience, implementation milestones and acceptance criteria.
 - [Playtest notes](docs/product/Weiterentwicklung-plan.md), the [motion study](docs/product/concepts/lichtstudien.html) and two [reference runs](docs/product/Referenzpartien-plan.md) document the prototypes separately from the current web game.
 
 ## Commands
