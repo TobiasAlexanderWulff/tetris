@@ -35,4 +35,4 @@ Testseite und Spiel verwenden Port 5198. Das Testprofil ist je Gerät, Browser u
 
 Drei [Server-Tests](../../tools/release-playtest/preview.test.mjs) prüfen die Trennung von Spiel und Leitfaden, den Zugang per Einladung sowie die Bereichsanfragen des Audioplayers. In Chromium wurden 1366 × 850, 390 × 844, 568 × 320 und 320 × 640 geprüft. Der Test umfasste den Spielstart, die Pause, die Rückkehr zum Leitfaden, beide Hörproben, den Variantenwechsel und das Wiederladen der Notizen. Der QR-Code der Rechneransicht ließ sich zur richtigen Einladung zurücklesen. Der Test über die WLAN-Adresse lief auf dem Rechner mit emuliertem Touch und stummem Ton.
 
-Die persönliche Rückmeldung auf einem echten Smartphone, der Höreindruck und der CI-Lauf für den Release-Commit bleiben im [Abnahmebericht](Abnahme-v2.0.0.md#noch-offen) offen.
+Der Web-Build stimmt mit dem [auf GitHub geprüften Stand](Abnahme-v2.0.0.md#github-actions) überein. [Der persönliche Spieltest auf einem echten Smartphone und der Hörvergleich](Abnahme-v2.0.0.md#noch-offen) stehen noch aus.

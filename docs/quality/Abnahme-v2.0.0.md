@@ -1,26 +1,34 @@
 # M6 · Technische und gestalterische Abnahme für v2.0.0
 
-**14. Dezember 2026 · Lokal bestanden, Veröffentlichung offen** · [Roadmap](../product/v2.0.0-plan.md#m6--abnahme-und-veröffentlichung) · [Produktvision](../product/Produktvision.md) · [arc42](../architecture/arc42-current.md)
+**14. Dezember 2026 · Lokal und auf GitHub bestanden, Veröffentlichung offen** · [Roadmap](../product/v2.0.0-plan.md#m6--abnahme-und-veröffentlichung) · [Produktvision](../product/Produktvision.md) · [arc42](../architecture/arc42-current.md)
 
 Die lokale Prüfung hat zwei Fehler aufgedeckt. Der Vorgänger entfernte beim Rückwechsel die Wahl von Ort und Steinmotiven. Im kurzen Querformat verschwand der eigene Rang teilweise hinter dem unteren Rand der Liste. Beide Fehler sind korrigiert und im Browser nachgeprüft.
 
-**Für die Freigabe fehlen** eine Partie auf einem echten Smartphone, der persönliche Hörvergleich und ein erfolgreicher CI-Lauf für den vorgesehenen Release-Commit. Die Paketversionen bleiben bei `0.1.0`.
+**Für die Freigabe fehlen** eine Partie auf einem echten Smartphone und der persönliche Hörvergleich. Die Paketversionen bleiben bei `0.1.0`.
 
 ## Geprüfter Stand
 
 | Merkmal | Nachweis |
 | --- | --- |
 | Referenz | `f01be3e16a547f4502f99656f20f4f113d343d5b`, aus dem Git-Archiv separat mit derselben Vite-Version gebaut |
-| Kandidat | Lokaler Arbeitsstand auf `dev` mit M1 bis M6. Der Basis-Commit allein enthält diese Änderungen noch nicht. |
+| Kandidat | M1 bis M6 auf `dev`, Commit [`d8258fcd9b8f89990dc05f11d4dc63f25c4c69a1`](https://github.com/TobiasAlexanderWulff/tetris/commit/d8258fcd9b8f89990dc05f11d4dc63f25c4c69a1). |
 | Web-Build | `index-B-larws-.js` und `index-Df4zpuLw.css`. SHA-256 der sortierten Dateiprüfsummen unter `packages/web/dist` ist `5b7c7279e68195653a3a2c0dc1c9a953c41ad86995784441ba08e2b21c64b863`. |
-| Umgebung | Linux x86-64, Ryzen 7 7800X3D, Node.js 24.22.3, Vite 5.4.20 und Chromium 160.0.8195.19 im Headless-Betrieb |
+| Lokale Umgebung | Linux x86-64, Ryzen 7 7800X3D, Node.js 24.22.3, Vite 5.4.20 und Chromium 160.0.8195.19 im Headless-Betrieb |
 | `pnpm run check` | Lint, Typprüfung, 54 Core-Tests, 294 Web-Tests und beide Builds bestanden |
 | `pnpm run test:browser` | 24 Tests bestanden. Dazu gehören die zwei neuen [Prüfungen zur Rangliste](../../packages/web/e2e/highscores.e2e.ts) und [Wischen mit direktem Antippen](../../packages/web/e2e/places.e2e.ts). |
 | Abgrenzung | Der mit `write: false` erneut berechnete Vite-Chunk war bytegleich mit dem ausgelieferten JavaScript. Keines der 145 enthaltenen Module stammte aus Tests oder Übungseinstiegen. Die 40 Dateien im Web-Build enthalten nur eine HTML-Startseite. |
 
-**Reproduzierbarkeit.** Eine zweite Kopie enthielt die aktuellen Projektdateien einschließlich der noch nicht eingecheckten Änderungen. Sie bekam ein eigenes `node_modules` aus dem lokalen pnpm-Cache. `pnpm install --offline --frozen-lockfile` verwendete mit pnpm 12.14.0 alle 436 Pakete ohne Download. Auch hier bestanden der Projektcheck und alle 24 Browsertests. Die Web- und Core-Ausgaben waren bytegleich. Die [Testdaten](../../packages/core/test/helpers/reference.ts) benötigen [die kurze](../product/referenzen/levelwechsel-613.json) und [die lange Eingabefolge](../product/referenzen/langzeit-115.json) im Dokumentationsordner. In einer Kopie nur der Pakete scheitert die Typprüfung ohne diese Dateien.
+**Reproduzierbarkeit.** Eine frische Kopie aus `git archive d8258fc` erhielt mit `pnpm install --offline --frozen-lockfile` alle 436 Pakete aus dem lokalen Cache von pnpm 12.14.0. Der Projektcheck, alle 24 Browsertests und die drei [Server-Tests für den Release-Spieltest](../../tools/release-playtest/preview.test.mjs) bestanden. Die Web- und Core-Ausgaben waren bytegleich mit den lokal geprüften Dateien. Die [Testdaten](../../packages/core/test/helpers/reference.ts) benötigen [die kurze](../product/referenzen/levelwechsel-613.json) und [die lange Eingabefolge](../product/referenzen/langzeit-115.json) im Dokumentationsordner. In einer Kopie nur der Pakete scheitert die Typprüfung ohne diese Dateien.
 
 Seit dem Ausgangsstand verbindet der Marathon die drei wählbaren Orte, seidenmatte Steine und das Reihenlicht mit musikalischen Antworten. Die Pause verdeckt das Brett. Die Stadt im Ergebnis übernimmt die zehn Spaltenhöhen. [Dachkonzert und dezente Steinmotive](../product/Produktvision.md#beim-ersten-start) gelten beim ersten Start. Die zwei [Referenzpartien](../product/Referenzpartien-plan.md#prüfpunkte) behalten an allen drei Orten ihre sieben Prüfpunkte, einschließlich 2.474 Punkten nach Reihe zehn und 19.266 Punkten bei 92 Reihen.
+
+## GitHub Actions
+
+[CI-Lauf #39](https://github.com/TobiasAlexanderWulff/tetris/actions/runs/49391667824) für `d8258fc` auf `dev` lief mit Node.js 20.20.2 und pnpm 12.14.0. Nach `pnpm install --frozen-lockfile` liefen Lint, Typprüfung, 54 Core-Tests, 294 Web-Tests, beide Produktionsbuilds und alle 24 Chromium-Tests erfolgreich durch.
+
+Im [Build-Protokoll](https://github.com/TobiasAlexanderWulff/tetris/actions/runs/49391667824/job/152017246624) steht unter **Record web build checksum** der vollständige Commit neben der SHA-256-Prüfsumme. Sie stimmt mit dem [lokal geprüften Web-Build](#geprüfter-stand) und dem [Release-Spieltest](Release-Spieltest.md) überein. Der [Workflow](../../.github/workflows/ci.yml) protokolliert die Prüfsumme bei jedem Build. Der Vergleich mit dem Spieltest erfolgte bei der Abnahme.
+
+**Wartungshinweis.** GitHub führte `actions/checkout@v4`, `actions/setup-node@v4`, `actions/cache@v4` und `pnpm/action-setup@v4` unter Node.js 24 aus, obwohl diese Actions Node.js 20 angeben. Die Warnung betrifft die Laufzeit der Actions. Die Projektbefehle liefen wie konfiguriert unter Node.js 20.
 
 ## Eine freie Partie
 
@@ -93,4 +101,4 @@ Der [Release-Spieltest](Release-Spieltest.md) stellt den unveränderten Build im
 
 1. **Smartphone.** Modell, Browser und Ausrichtung festhalten. Mit sichtbarer Browserleiste den ersten Gestenhinweis, Hold, Drehen, Wischen, die letzte Reihe und eine längere freie Partie prüfen. In der Pause Ort und Ausrichtung wechseln. Die Stellung muss verdeckt und nach dem Fortsetzen steuerbar bleiben.
 2. **Hören.** Bei vertrauter Lautstärke mit Kopfhörern und Handylautsprecher dieselbe Passage vergleichen. Auf Schleifenübergänge, T und Quadrat, 4 + 4, Pause und direkten Neustart achten. Die Melodie soll beim schnelleren Spiel leicht zu verfolgen bleiben.
-3. **CI und Freigabe.** Den vorgesehenen Commit mit der [CI](../../.github/workflows/ci.yml) prüfen. Build-Prüfsumme und Ergebnis zuordnen. Abweichungen nachprüfen und erst danach über Version, Tag und Veröffentlichung entscheiden.
+3. **Freigabe.** Nach den beiden Rückmeldungen über Paketversionen, Tag und Veröffentlichung entscheiden. Bei einem neuen Release-Commit dessen CI-Lauf und Prüfsumme mit dem Spieltest abgleichen. Ändert sich der Build, die betroffenen Prüfungen wiederholen.

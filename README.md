@@ -54,7 +54,7 @@ packages/
 
 - [Current architecture in arc42 format](docs/architecture/arc42-current.md) follows a move from input to rendering, sound and the local leaderboard.
 - [Release playtest](docs/quality/Release-Spieltest.md) pairs the verified M6 build with a separate phone guide, listening examples and local feedback notes.
-- [M6 acceptance report](docs/quality/Abnahme-v2.0.0.md) covers the current local build, performance, screenshots and outstanding device checks.
+- [M6 acceptance report](docs/quality/Abnahme-v2.0.0.md) covers the verified CI build, performance, screenshots and outstanding device checks.
 - [Earlier acceptance report](docs/quality/Documentation-plan.md) records the pre-1.0 checks on two Node.js versions.
 - [Original arc42 assessment](docs/architecture/arc42.md) and [inventory](docs/inventory/2026-12-12.md) document the starting point at `1f317df` and the local files present during the inventory.
 - [Product vision](docs/product/Produktvision.md) and [v2.0.0 roadmap](docs/product/v2.0.0-plan.md) describe the planned 8-bit experience, implementation milestones and acceptance criteria.

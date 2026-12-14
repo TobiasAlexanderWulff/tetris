@@ -1,6 +1,6 @@
 # Qualitätsprüfung
 
-**[M6 · Technische und gestalterische Abnahme für v2.0.0](Abnahme-v2.0.0.md)** dokumentiert den aktuellen lokalen Prüfstand, den Bildvergleich und die offenen Freigabepunkte.
+**[M6 · Technische und gestalterische Abnahme für v2.0.0](Abnahme-v2.0.0.md)** dokumentiert den lokal und auf GitHub geprüften Build, den Bildvergleich und die offenen Freigabepunkte.
 
 ## Rückblick auf die Prüfung vor v1.0.0
 

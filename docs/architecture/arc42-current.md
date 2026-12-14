@@ -1,6 +1,6 @@
 # Tetris · Aktuelle Architektur nach arc42
 
-**14. Dezember 2026 · [Lokale M6-Abnahme](../quality/Abnahme-v2.0.0.md) auf Basis von `f01be3e`** · [Abnahme der ersten Qualitätsrunde](../quality/Documentation-plan.md) · [Ursprüngliche Architektur bei 1f317df](arc42.md) · [Inventur](../inventory/2026-12-12.md)
+**14. Dezember 2026 · [M6-Abnahme](../quality/Abnahme-v2.0.0.md) für `d8258fc` auf `dev`** · [Abnahme der ersten Qualitätsrunde](../quality/Documentation-plan.md) · [Ursprüngliche Architektur bei 1f317df](arc42.md) · [Inventur](../inventory/2026-12-12.md)
 
 Wer eine Spielregel ändert, beginnt in der [Engine](../../packages/core/src/game/engine.ts). Wer wissen will, wie ein Spielzug auf dem Bildschirm, im Ton und in der Rangliste ankommt, folgt dem [Ablauf eines Hard Drops](#6-laufzeitsicht).
 
@@ -121,7 +121,7 @@ Erst beim Bestätigen übernimmt der Einstellungsanbieter die Wahl. `GameSession
 
 ## 7. Verteilungssicht
 
-`pnpm run build` erzeugt zuerst die Web-App in `packages/web/dist/` und danach die separate Core-Ausgabe in `packages/core/dist/`. Vite bündelt den Spielkern bereits in der Web-App. Für eine statische Auslieferung genügt der Inhalt von `packages/web/dist/` mit den Dateien unter `/audio/` und `/fonts/` ab der Serverwurzel. Die Testeinstiege für [Reihe zehn](../../packages/web/src/test/roof.tsx) und [Combos](../../packages/web/src/test/combo.tsx) sind nur am Entwicklungsserver verfügbar und überspringen die Ranglisteneinreichung. Der [Hörvergleich](../../packages/web/src/test/listening.ts) verwendet den Audiodienst mit der Uhr eines OfflineAudioContext. Die [CI](../../.github/workflows/ci.yml) prüft den Produktionsbuild mit Chromium. Sie enthält keinen Veröffentlichungsschritt.
+`pnpm run build` erzeugt zuerst die Web-App in `packages/web/dist/` und danach die separate Core-Ausgabe in `packages/core/dist/`. Vite bündelt den Spielkern bereits in der Web-App. Für eine statische Auslieferung genügt der Inhalt von `packages/web/dist/` mit den Dateien unter `/audio/` und `/fonts/` ab der Serverwurzel. Die Testeinstiege für [Reihe zehn](../../packages/web/src/test/roof.tsx) und [Combos](../../packages/web/src/test/combo.tsx) sind nur am Entwicklungsserver verfügbar und überspringen die Ranglisteneinreichung. Der [Hörvergleich](../../packages/web/src/test/listening.ts) verwendet den Audiodienst mit der Uhr eines OfflineAudioContext. Die [CI](../../.github/workflows/ci.yml) protokolliert den Commit und die SHA-256-Prüfsumme des Web-Builds und prüft das Spiel in Chromium. Sie enthält keinen Veröffentlichungsschritt.
 
 ## 8. Querschnittliche Konzepte
 
@@ -169,7 +169,7 @@ Die [Sortierung](../../packages/web/src/highscore/ranking.ts) bevorzugt mehr Pun
 
 - Browserprofil, Protokoll, Host und Port bestimmen den Zugriff auf lokale Daten. Gleichzeitige Schreibzugriffe oder ein Tab-Absturz können eine [Wiederherstellung über mehrere Schlüssel](../quality/Highscores-plan.md) verhindern.
 - Die [M4-Messung](../product/Partie-plan.md#lokale-abnahme) ergab 4,82 MiB Dateien und 23,86 MiB dekodierte Samples bei 48 kHz Ausgabe. Ladezeit und Höreindruck auf einem echten Smartphone bleiben offen.
-- Der [CI-Nachweis vor v1](../quality/Documentation-plan.md#5-github-und-offene-abnahme) gehört zu einem älteren Commit. Für [M6](../quality/Abnahme-v2.0.0.md) stehen CI am Release-Commit, der echte Smartphone-Test und der persönliche Hörvergleich aus.
+- Die [M6-Prüfung auf GitHub](../quality/Abnahme-v2.0.0.md#github-actions) bestätigt den Web-Build des Release-Spieltests. Der Test auf einem echten Smartphone und der persönliche Hörvergleich stehen aus.
 
 ## 12. Glossar
 
