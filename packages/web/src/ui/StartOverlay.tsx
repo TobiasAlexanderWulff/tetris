@@ -2,15 +2,19 @@ import { type KeyboardEvent, useState } from 'react';
 import { DialogLayer } from './DialogLayer';
 import { SettingsModal } from './SettingsModal';
 import { HelpModal } from './HelpModal';
-import { Icon } from './Icon';
+import { MenuList } from './menus/MenuList';
+import { useMenuSound } from '../audio/AudioProvider';
 import { StartTitle } from './StartArt';
 import { TouchOnboarding, useTouchHint } from './TouchOnboarding';
-import '../styles/start.css';
+import '../styles/menus/start.css';
+import '../styles/menus/start-compact.css';
 
 /** Actions available before starting the game clock. */
 interface StartProps {
   onStart: () => void;
   touch?: boolean;
+  motion?: boolean;
+  onSelect?: (i: number) => void;
   onHighscoresChanged?: () => void;
 }
 
@@ -23,13 +27,21 @@ export function StartOverlay({
 }
 
 /** Keep all start shortcuts local to the front page and return focus to the last menu action. */
-function StartMenu({ onStart, touch = false, onHighscoresChanged }: StartProps): JSX.Element {
+function StartMenu({
+  onStart,
+  touch = false,
+  onHighscoresChanged,
+  motion = false,
+  onSelect,
+}: StartProps): JSX.Element {
   const [page, setPage] = useState<'home' | 'help' | 'settings'>('home');
   const [focus, setFocus] = useState<'start' | 'help' | 'settings'>('start');
+  const ring = useMenuSound();
   const hint = useTouchHint(touch);
 
   /** A single gesture acknowledges the optional primer and starts the clock. */
   function begin() {
+    ring('start');
     hint.acknowledge();
     onStart();
   }
@@ -54,6 +66,7 @@ function StartMenu({ onStart, touch = false, onHighscoresChanged }: StartProps):
   if (page !== 'home') {
     /** Restore the menu without starting a round. */
     const back = () => {
+      ring('open');
       setFocus(page);
       setPage('home');
     };
@@ -65,40 +78,46 @@ function StartMenu({ onStart, touch = false, onHighscoresChanged }: StartProps):
   }
 
   return (
-    <DialogLayer className="start-dialog" label="start-overlay">
-      <div className="start-menu">
-        <div className="start-mode">Marathon</div>
-        <StartTitle />
+    <DialogLayer className="arrival" label="start-overlay">
+      <div className="landing" data-motion={motion}>
+        <header className="marquee">
+          <div className="marathon">Marathon</div>
+          <StartTitle />
+        </header>
         {hint.show && <TouchOnboarding />}
-        <button
-          className="start-prompt overlay-action overlay-action--primary"
-          type="button"
-          aria-label="Start game"
-          data-initial-focus={focus === 'start' || undefined}
-          onKeyDown={shortcut}
-          onClick={begin}
-        >
-          <Icon name="play" />
-          Start game
-        </button>
-        <div className="start-links">
+        <MenuList onSelect={onSelect} className="launch-options">
+          <button
+            className="launch"
+            type="button"
+            aria-label="Start game"
+            data-initial-focus={focus === 'start' || undefined}
+            onKeyDown={shortcut}
+            onClick={begin}
+          >
+            Start game
+          </button>
+
           <button
             type="button"
             data-initial-focus={focus === 'settings' || undefined}
-            onClick={() => setPage('settings')}
+            onClick={() => {
+              ring('open');
+              setPage('settings');
+            }}
           >
-            <Icon name="settings" />
             Settings
           </button>
           <button
             type="button"
             data-initial-focus={focus === 'help' || undefined}
-            onClick={() => setPage('help')}
+            onClick={() => {
+              ring('open');
+              setPage('help');
+            }}
           >
-            <Icon name="help" />
             Help
           </button>
-        </div>
+        </MenuList>
       </div>
     </DialogLayer>
   );

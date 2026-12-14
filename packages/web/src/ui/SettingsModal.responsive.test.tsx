@@ -1,24 +1,19 @@
 /* @vitest-environment jsdom */
-import { describe, it, expect } from 'vitest';
-import React from 'react';
-import { render, screen } from '@testing-library/react';
-import { SettingsModal } from './SettingsModal';
+import { it, expect, vi } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { SettingsProvider } from '../state/settings';
+import { SettingsModal } from './SettingsModal';
 
-describe('SettingsModal (responsive)', () => {
-  it('uses a scrollable content area on small viewports', () => {
-    render(
-      <SettingsProvider>
-        <SettingsModal onClose={() => {}} />
-      </SettingsProvider>,
-    );
-    expect(screen.getByLabelText('settings')).toBeTruthy();
-    const content = screen.getByLabelText('settings-content') as HTMLElement;
-    expect(content).toBeTruthy();
-    expect(content.style.overflowY === 'auto' || content.style.overflowY === 'scroll').toBe(true);
-    const panel = screen.getByLabelText('settings').firstElementChild as HTMLElement;
-    expect(['0', '0px']).toContain(panel.style.minWidth);
-    expect(panel.style.boxSizing).toBe('border-box');
-    expect((screen.getByLabelText('Touch Controls') as HTMLSelectElement).value).toBe('auto');
-  });
+it('keeps the back action outside the scrolling settings page and opens touch preferences', () => {
+  render(
+    <SettingsProvider>
+      <SettingsModal onClose={vi.fn()} />
+    </SettingsProvider>,
+  );
+  const input = screen.getByRole('tab', { name: 'Input' });
+  fireEvent.click(input);
+  const page = screen.getByRole('tabpanel', { name: 'Input' });
+  expect(page.contains(screen.getByLabelText('close-settings'))).toBe(false);
+  fireEvent.click(screen.getByText('Mouse & touch'));
+  expect((screen.getByLabelText('Touch Controls') as HTMLSelectElement).value).toBe('auto');
 });

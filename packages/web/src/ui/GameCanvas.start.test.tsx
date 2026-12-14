@@ -2,6 +2,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { clearWithI, scoringPosition } from '../../../core/test/helpers/position';
 import * as host from '../game/GameHost';
 import { GameCanvas } from './GameCanvas';
 import { installCanvasContext } from '../test/canvas';
@@ -31,17 +32,18 @@ describe('GameCanvas start interaction', () => {
 
   it('announces line clears and combos outside the board with animations off', () => {
     localStorage.setItem('tetris:settings:v1', JSON.stringify({ animations: false }));
-    const engine = host.createDefaultEngine();
-    const subscription = vi.spyOn(engine, 'subscribe');
+    const engine = scoringPosition();
     vi.spyOn(host, 'createDefaultEngine').mockReturnValueOnce(engine);
     render(<GameCanvas />);
     fireEvent.click(screen.getByLabelText('Start game'));
 
-    const [announce] = subscription.mock.calls[0]!;
-    act(() => announce({ type: 'LinesCleared', count: 2, rows: [18, 19], combo: 1 }));
+    act(() => clearWithI(engine, 1));
+    expect(screen.getByText('Single')).toBeTruthy();
+    act(() => clearWithI(engine, 2));
 
     const messages = screen.getByText('Double').closest('[aria-live="polite"]');
-    expect(messages?.contains(screen.getByText('Combo x2'))).toBe(true);
+    expect(messages?.textContent).toContain('Combo ×2');
+    expect(document.querySelectorAll('.combo-lights i')).toHaveLength(2);
     expect(screen.getByLabelText('board-region').contains(messages)).toBe(false);
   });
 
@@ -96,6 +98,7 @@ describe('GameCanvas start interaction', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Start game' }));
     fireEvent.keyDown(window, { code: 'Escape', key: 'Escape' });
     fireEvent.click(screen.getByLabelText('open-settings'));
+    fireEvent.click(screen.getByRole('tab', { name: 'Scores' }));
     fireEvent.click(screen.getByLabelText('import-highscores'));
     const json = JSON.stringify({
       modes: { marathon: [{ score: 321, level: 1, lines: 2, durationMs: 2000 }] },
@@ -127,6 +130,8 @@ describe('GameCanvas start interaction', () => {
     for (const enabled of [true, false]) {
       fireEvent.click(screen.getByLabelText('Pause game'));
       fireEvent.click(screen.getByLabelText('open-settings'));
+      fireEvent.click(screen.getByRole('tab', { name: 'Input' }));
+      fireEvent.click(screen.getByText('Movement'));
       const control = screen.getByLabelText<HTMLInputElement>('Allow 180° Rotation');
       fireEvent.click(control);
       expect(control.checked).toBe(enabled);

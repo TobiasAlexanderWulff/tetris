@@ -13,8 +13,9 @@ describe('Touch primer before play', () => {
   it('only dismisses the primer when starting with touch enabled', () => {
     const start = vi.fn();
     const first = render(<StartOverlay visible touch onStart={start} />);
-    expect(screen.getByText(/tap to rotate/i)).toBeTruthy();
-    expect(screen.getByText(/flick down to drop/i)).toBeTruthy();
+    expect(screen.getByText('Tap').parentElement?.textContent).toContain('Rotate');
+    expect(screen.getByLabelText('down').closest('span')?.textContent).toContain('Drop');
+    expect(screen.getByLabelText('up').closest('span')?.textContent).toContain('Hold');
     expect(start).not.toHaveBeenCalled();
     first.unmount();
     const second = render(<StartOverlay visible touch onStart={start} />);

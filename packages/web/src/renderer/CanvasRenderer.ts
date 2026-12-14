@@ -1,4 +1,5 @@
-import type { Snapshot, Vec2 } from '@tetris/core';
+import { TileAtlas, type TileRole } from './tiles';
+import type { Snapshot } from '@tetris/core';
 import { TETROMINO_SHAPES } from '@tetris/core';
 import { computeBoardLayout } from './layout';
 import { pieceColor, colorForCellWithPalette, getPalette, type Palette } from './colors';
@@ -10,6 +11,7 @@ import type { EffectScheduler } from '../effects/Effects';
  * It handles HiDPI scaling, centering, and minimal batching.
  */
 export class CanvasRenderer implements IRenderer {
+  private readonly tiles = new TileAtlas();
   private ctx: CanvasRenderingContext2D | null;
   private width = 0;
   private height = 0;
@@ -21,6 +23,8 @@ export class CanvasRenderer implements IRenderer {
   constructor(
     private readonly canvas: HTMLCanvasElement,
     palette?: Palette,
+    private readonly now: () => number = () => performance.now(),
+    private readonly backdrop?: (time: number) => void,
   ) {
     this.ctx = canvas.getContext('2d');
     this.palette = palette ?? getPalette('dark');
@@ -39,6 +43,8 @@ export class CanvasRenderer implements IRenderer {
     const ctx = this.ctx;
     if (!ctx) return;
 
+    const now = this.now();
+    this.backdrop?.(now);
     // Background
     ctx.clearRect(0, 0, this.width, this.height);
     ctx.fillStyle = this.palette.bg;
@@ -46,48 +52,40 @@ export class CanvasRenderer implements IRenderer {
 
     const layout = computeBoardLayout(this.width, this.height, s.width, s.heightVisible, 0);
 
-    // Grid lines
-    ctx.strokeStyle = this.palette.grid;
-    ctx.lineWidth = 1;
-    for (let x = 0; x <= layout.cols; x++) {
-      const px = layout.ox + x * layout.cell + 0.5;
-      ctx.beginPath();
-      ctx.moveTo(px, layout.oy + 0.5);
-      ctx.lineTo(px, layout.oy + layout.bh + 0.5);
-      ctx.stroke();
-    }
-    for (let y = 0; y <= layout.rows; y++) {
-      const py = layout.oy + y * layout.cell + 0.5;
-      ctx.beginPath();
-      ctx.moveTo(layout.ox + 0.5, py);
-      ctx.lineTo(layout.ox + layout.bw + 0.5, py);
-      ctx.stroke();
-    }
+    // Align grid lines on physical pixels, including at fractional zoom.
+    const { cell, ox, oy } = layout;
+    const px = (value: number) => Math.round(value * this.dpr) / this.dpr;
+    const stroke = Math.max(1, Math.round(cell * this.dpr * 0.046)) / this.dpr;
+    ctx.fillStyle = this.palette.grid;
+    for (let i = 0; i <= layout.cols; i++)
+      ctx.fillRect(px(ox + i * cell - stroke / 2), oy, stroke, layout.bh);
+    for (let i = 0; i <= layout.rows; i++)
+      ctx.fillRect(ox, px(oy + i * cell - stroke / 2), layout.bw, stroke);
 
-    /** Give placed cells a bevel and the projected landing a hollow, contrasting face. */
-    const drawCell = (x: number, y: number, color: string, ghost = false) => {
+    /** Draw cached sprites at native resolution, retaining flat edges in high contrast. */
+    const drawCell = (x: number, y: number, color: string, role: TileRole = 'locked') => {
       if (x < 0 || x >= layout.cols || y < 0 || y >= layout.rows) return;
-      const left = layout.ox + x * layout.cell + 1;
-      const top = layout.oy + y * layout.cell + 1;
-      const size = Math.max(1, layout.cell - 2);
-      const rim = Math.max(1, Math.round(size * 0.09));
-      ctx.fillStyle = color;
-      ctx.globalAlpha = ghost ? 0.8 : 1;
-      ctx.fillRect(left, top, size, size);
-      if (ghost) {
-        ctx.fillStyle = this.palette.bg;
-        ctx.fillRect(left + rim, top + rim, size - rim * 2, size - rim * 2);
-      } else {
-        ctx.globalAlpha = 0.36;
-        ctx.fillStyle = '#fff';
-        ctx.fillRect(left + 1, top + 1, size - 2, rim);
-        ctx.globalAlpha = 0.22;
-        ctx.fillStyle = '#090724';
-        ctx.fillRect(left + 1, top + size - rim - 1, size - 2, rim);
+      const left = px(ox + x * cell),
+        top = px(oy + y * cell);
+      if (!this.palette.highContrast && typeof Path2D !== 'undefined') {
+        const { canvas, pad } = this.tiles.get(color, Math.round(cell * this.dpr), role);
+        ctx.drawImage(
+          canvas,
+          left - pad / this.dpr,
+          top - pad / this.dpr,
+          canvas.width / this.dpr,
+          canvas.height / this.dpr,
+        );
+        return;
       }
-      ctx.globalAlpha = 1;
+      ctx.fillStyle = color;
+      ctx.fillRect(left + 1, top + 1, cell - 2, cell - 2);
+      if (role === 'ghost') {
+        const rim = Math.max(2, Math.round(cell * 0.11));
+        ctx.fillStyle = this.palette.bg;
+        ctx.fillRect(left + rim, top + rim, cell - 2 * rim, cell - 2 * rim);
+      }
     };
-
     // Placed board (skip buffer rows)
     const totalRows = s.heightVisible + s.bufferRows;
     for (let y = s.bufferRows; y < totalRows; y++) {
@@ -97,34 +95,31 @@ export class CanvasRenderer implements IRenderer {
       }
     }
 
+    this.effects?.render(ctx, s, this.palette, now, layout);
+
     // Ghost piece
     if (s.ghost) {
-      for (const c of s.ghost as readonly Vec2[]) {
-        if (c.y >= s.bufferRows) drawCell(c.x, c.y - s.bufferRows, this.palette.ghost, true);
+      for (const c of s.ghost) {
+        if (c.y >= s.bufferRows) drawCell(c.x, c.y - s.bufferRows, this.palette.ghost, 'ghost');
       }
     }
 
     // Active piece using core shapes
     if (s.active) {
       const id = s.active.id;
-      const rotation = s.active.rotation as 0 | 1 | 2 | 3;
+      const rotation = s.active.rotation;
       const offsets = TETROMINO_SHAPES[id][rotation];
       const color = pieceColor(id, this.palette);
       for (const c of offsets) {
         const ax = s.active.position.x + c.x;
         const ay = s.active.position.y + c.y;
-        if (ay >= s.bufferRows) drawCell(ax, ay - s.bufferRows, color);
+        if (ay >= s.bufferRows) drawCell(ax, ay - s.bufferRows, color, 'active');
       }
     }
-
-    // Effects overlay (line flash, spawn pop, particles) in same pass
-    // Use performance.now() as time source for simplicity
-    this.effects?.render(ctx, s, this.palette, performance.now());
   }
 
-  dispose(): void {
-    // no-op
-  }
+  /** No external subscriptions or animation handles belong to the board. */
+  dispose(): void {}
 
   /** Update the active palette for subsequent draws. */
   setPalette(palette: Palette): void {

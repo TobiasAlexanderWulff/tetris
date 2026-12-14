@@ -24,20 +24,12 @@ const steps = [
 const length = steps.length * rate * step;
 
 /** Count only buffers actually decoded by the browser, excluding node and graph overhead. */
-async function loadAssets(audio: AudioService, context: OfflineAudioContext): Promise<void> {
-  const decode = context.decodeAudioData.bind(context);
+async function loadAssets(audio: AudioService, adapter: WebAudioAdapter): Promise<void> {
   const expected = Object.keys(audioManifest.music).length + Object.keys(audioManifest.sfx).length;
-  let bytes = 0;
-  let count = 0;
-  context.decodeAudioData = async (data) => {
-    const buffer = await decode(data);
-    bytes += buffer.numberOfChannels * buffer.length * Float32Array.BYTES_PER_ELEMENT;
-    count++;
-    return buffer;
-  };
   await audio.preload(audioManifest);
-  const assets = document.getElementById('assets')!;
-  assets.textContent = `${count} von ${expected} Dateien dekodiert · ${(bytes / 2 ** 20).toFixed(2)} MiB für die Samples`;
+  const { count, bytes, decoded, ms, tracksMs } = adapter.sampleStats!;
+  document.getElementById('assets')!.textContent =
+    `${count} von ${expected} Dateien dekodiert · ${(bytes / 2 ** 20).toFixed(2)} MiB Dateien · ${(decoded / 2 ** 20).toFixed(2)} MiB für die Samples · ${Math.round(ms)} ms Laden und Dekodieren · Grundmusik nach ${Math.round(tracksMs)} ms`;
   if (count !== expected) throw new Error('Das Manifest konnte nur teilweise geladen werden.');
 }
 
@@ -55,7 +47,8 @@ function peak(buffer: AudioBuffer, channel: number, index: number): number {
 /** Render the real graph with either the shipped theme or two isolated constant inputs. */
 async function measure(constant: boolean): Promise<AudioBuffer> {
   const context = new OfflineAudioContext(2, length, rate);
-  const audio = new AudioService(new WebAudioAdapter(() => context));
+  const adapter = new WebAudioAdapter(() => context);
+  const audio = new AudioService(adapter);
   if (constant) {
     // Replace decoding only. Both buses and all their automation remain real Web Audio nodes.
     context.decodeAudioData = async (data) => {
@@ -70,7 +63,7 @@ async function measure(constant: boolean): Promise<AudioBuffer> {
     audio.playMusic('tone');
     audio.playSfx('impulse');
   } else {
-    await loadAssets(audio, context);
+    await loadAssets(audio, adapter);
     audio.playMusic('theme_main');
   }
   const changes = steps.map(async ([master, muted, music = 0.6, sfx = 0.9], index) => {

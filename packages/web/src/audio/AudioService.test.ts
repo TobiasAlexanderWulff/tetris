@@ -81,6 +81,25 @@ describe('AudioService', () => {
     expect(adapter.calls.filter((c) => c.m === 'playSfx').length).toBe(2);
   });
 
+  it('preserves both drops inside 40 ms while still throttling repeated controls', async () => {
+    let now = 0;
+    const audio = new AudioService(adapter, () => now);
+    const bank = manifest();
+    bank.sfx.hard_drop = { url: '/hard_drop.wav', maxPoly: 4 };
+    await audio.preload(bank);
+    for (now of [0, 20, 60]) {
+      audio.playSfx('hard_drop');
+      audio.playSfx('line_clear');
+    }
+    expect(adapter.calls.map((call) => call.args[0])).toEqual([
+      'hard_drop',
+      'line_clear',
+      'hard_drop',
+      'hard_drop',
+      'line_clear',
+    ]);
+  });
+
   it('starts, stops and crossfades music', () => {
     svc.playMusic('theme_main');
     svc.crossfade('theme_main', 0.6); // allowed even if same id; adapter decides behavior

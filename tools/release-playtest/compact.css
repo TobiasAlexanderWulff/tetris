@@ -1,0 +1,95 @@
+@media (max-width: 780px) {
+  .hero {
+    padding: 25px 20px 25px 26%;
+    gap: 16px;
+  }
+  .art {
+    width: 30%;
+    background-size:
+      100% 100%,
+      auto 138%;
+    background-position:
+      left bottom,
+      -50px bottom;
+  }
+  figure img {
+    width: 123px;
+    height: 123px;
+  }
+  .choice {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .choice .toggle {
+    width: 100%;
+  }
+}
+@media (max-width: 620px) {
+  main {
+    width: 91%;
+  }
+  .hero {
+    padding: 16px;
+    display: block;
+  }
+  .art {
+    inset: auto 0 0 auto;
+    width: min(45%, 146px);
+    height: 100px;
+    background-image:
+      linear-gradient(90deg, #1b102d, transparent 26%),
+      linear-gradient(180deg, #1b102d, transparent 38%), url(/check/m5-dach.png);
+    background-position:
+      0 0,
+      0 0,
+      left bottom -16px;
+    background-size:
+      100% 100%,
+      100% 100%,
+      655px auto;
+    background-repeat: no-repeat;
+  }
+  .intro {
+    padding-top: 2px;
+  }
+  .intro p {
+    font-size: 15px;
+    color: #e3daf0;
+  }
+  .start {
+    margin-top: 30px;
+  }
+  figure {
+    margin-top: 20px;
+  }
+  figure img {
+    margin: auto;
+  }
+  nav {
+    justify-content: space-between;
+    gap: 8px;
+    margin: 12px 0 22px;
+  }
+  h2 {
+    font-size: 22px;
+  }
+  li {
+    padding-left: 36px;
+  }
+  li::before {
+    font-size: 12px;
+    top: 5px;
+  }
+  footer {
+    gap: 4px;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  button {
+    padding: 7px 8px;
+  }
+  h3 {
+    font-size: 16px;
+  }
+}

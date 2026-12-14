@@ -64,16 +64,17 @@ describe('GameCanvas highscore integration', () => {
     fireEvent.click(screen.getByLabelText('resume'));
     advance(2000);
     finishRound(engine);
-    expect(
-      screen.getByLabelText('game-over').querySelector('.result-stats strong')?.textContent,
-    ).toBe('2');
+    expect(screen.getByLabelText('game-over').querySelector('.tally strong')?.textContent).toBe(
+      '000002',
+    );
+    expect(screen.getByText('Time').nextElementSibling?.textContent).toBe('00:12');
     expect(getHighscores('marathon')).toEqual([
       existing,
       expect.objectContaining({ score: 2, lines: 0, level: 0, seed: '5', durationMs: 12_000 }),
     ]);
     expect(create).toHaveBeenCalledTimes(1);
     expect(draw).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByLabelText('restart'));
+    fireEvent.click(screen.getByText('Play Again'));
     expect(create).toHaveBeenCalledTimes(2);
     expect(draw).toHaveBeenCalledTimes(2);
     expect(getHighscores('marathon')).toHaveLength(2);
@@ -105,14 +106,15 @@ describe('GameCanvas highscore integration', () => {
     expect(localStorage.getItem(key)).toBe('broken data');
   });
 
-  it('ignores Escape after game over instead of resuming the host', () => {
-    const { engine } = startRound();
-    const pause = vi.spyOn(host.GameHost.prototype, 'setPaused');
+  it('returns to the start screen on Escape without resuming or resubmitting the finished round', () => {
+    const { engine, create } = startRound();
     finishRound(engine);
-    pause.mockClear();
-    fireEvent.keyDown(window, { code: 'Escape', key: 'Escape' });
-    expect(pause).not.toHaveBeenCalled();
-    expect(screen.getByLabelText('game-over')).toBeTruthy();
-    expect(screen.queryByLabelText('pause-overlay')).toBeNull();
+    const saved = getHighscores('marathon');
+    fireEvent.keyDown(document.activeElement!, { code: 'Escape', key: 'Escape' });
+    expect(screen.queryByLabelText('game-over')).toBeNull();
+    expect(document.activeElement).toBe(screen.getByLabelText('Start game'));
+    expect(create).toHaveBeenCalledTimes(2);
+    expect(saved).toHaveLength(1);
+    expect(getHighscores('marathon')).toEqual(saved);
   });
 });

@@ -1,4 +1,6 @@
-import type { AudioManifest, IAudio, IAudioAdapter } from './types';
+import type { MenuCue } from './notes';
+import type { Response } from './Arrangement';
+import type { MusicScene, AudioManifest, IAudio, IAudioAdapter } from './types';
 
 /**
  * AudioService coordinates music/SFX playback and mixes, delegating
@@ -10,18 +12,16 @@ export class AudioService implements IAudio {
   private preloaded = false;
   private pendingMusic:
     | { kind: 'start'; id: string; opts?: { loop?: boolean; startAt?: number } }
-    | { kind: 'xfade'; id: string; seconds: number }
+    | { kind: 'xfade'; id: string; seconds: number; scene?: MusicScene }
     | null = null;
   private currentMusic: string | null = null;
-  // Per-SFX cooldown in milliseconds to avoid chatter
-  private cooldownMs = 40;
-  private lastPlayedAt = new Map<string, number>();
-  private polyphony = new Map<string, number>();
+  private recent = new Map<string, number[]>();
 
-  /**
-   * Create a new AudioService bound to an adapter implementation.
-   */
-  constructor(adapter: IAudioAdapter) {
+  /** Use the monotonic browser clock or the offline mix clock for repeat limits. */
+  constructor(
+    adapter: IAudioAdapter,
+    private readonly clock: () => number = () => performance.now(),
+  ) {
     this.adapter = adapter;
   }
 
@@ -30,16 +30,21 @@ export class AudioService implements IAudio {
    */
   async preload(manifest: AudioManifest): Promise<void> {
     this.manifest = manifest;
-    this.lastPlayedAt.clear();
-    this.polyphony.clear();
-    await this.adapter.preload(manifest);
+    this.recent.clear();
+    this.preloaded = false;
+    await this.adapter.preload(manifest, () => this.activateTracks());
+    this.activateTracks();
+  }
+
+  /** Start only the latest requested track, even while the optional answers are loading. */
+  private activateTracks(): void {
+    if (this.preloaded) return;
     this.preloaded = true;
-    // If a music request came in before preload completed, honor it now
     if (this.pendingMusic) {
       const req = this.pendingMusic;
       this.pendingMusic = null;
       if (req.kind === 'start') this.playMusic(req.id, req.opts);
-      else this.crossfade(req.id, req.seconds);
+      else this.crossfade(req.id, req.seconds, req.scene);
     }
   }
 
@@ -54,28 +59,29 @@ export class AudioService implements IAudio {
    * Play a one-shot SFX by id, enforcing polyphony caps and a short cooldown.
    */
   playSfx(id: string, opts?: { detuneCents?: number; gain?: number }): void {
-    if (!this.manifest) return;
-    if (!this.manifest.sfx[id]) return;
-
-    const now = Date.now();
-    const last = this.lastPlayedAt.get(id) ?? 0;
-    if (now - last < this.cooldownMs) return;
-
-    const maxPoly = this.manifest.sfx[id].maxPoly ?? 8;
-    const active = this.polyphony.get(id) ?? 0;
-    if (active >= maxPoly) return;
-
-    this.polyphony.set(id, active + 1);
-    try {
-      this.adapter.playSfx(id, opts ?? {});
-    } finally {
-      // Decrease polyphony after a short delay; we don't track exact buffer length in the service.
-      setTimeout(() => {
-        const cur = this.polyphony.get(id) ?? 1;
-        this.polyphony.set(id, Math.max(0, cur - 1));
-      }, 100);
-      this.lastPlayedAt.set(id, now);
+    const definition = this.manifest?.sfx[id];
+    if (!definition) return;
+    // Each hard drop is a distinct lock. The adapter releases any previous eight itself.
+    if (id !== 'eight') {
+      const now = this.clock();
+      const starts = (this.recent.get(id) ?? []).filter((time) => now - time < 100);
+      if (starts.length >= (definition.maxPoly ?? 8)) return;
+      if (id !== 'hard_drop' && now - (starts.at(-1) ?? -Infinity) < 40) return;
+      starts.push(now);
+      this.recent.set(id, starts);
     }
+    this.adapter.playSfx(id, opts ?? {});
+  }
+
+  /** Send a deliberate menu gesture straight to the effects bus. */
+  playMenu(kind: MenuCue, index: number) {
+    this.adapter.playMenu?.(kind, index);
+  }
+
+  /** Skip missed entrances during loading instead of replaying them later. */
+  playAnswer(kind: Response): number | undefined {
+    if (!this.preloaded || this.currentMusic !== 'theme_main') return;
+    return this.adapter.playAnswer?.(kind);
   }
 
   /**
@@ -99,14 +105,14 @@ export class AudioService implements IAudio {
   }
 
   /** Crossfade from current music to a new track over the given duration. */
-  crossfade(toId: string, seconds: number): void {
+  crossfade(toId: string, seconds: number, scene?: MusicScene): void {
     if (this.manifest && !this.manifest.music[toId]) return;
     if (!this.preloaded) {
-      this.pendingMusic = { kind: 'xfade', id: toId, seconds };
+      this.pendingMusic = { kind: 'xfade', id: toId, seconds, scene };
       return;
     }
     this.currentMusic = toId;
-    this.adapter.crossfade(toId, seconds);
+    this.adapter.crossfade(toId, seconds, scene);
   }
 
   /** Only start music if nothing is active or pending. */

@@ -1,0 +1,118 @@
+/* The frame and skyline never intercept board gestures. */
+@font-face {
+  font-family: Fensterlicht;
+  src: url('/fonts/Fensterlicht.ttf') format('truetype');
+  font-display: swap;
+}
+.game-layout__scenery {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  z-index: -2;
+  pointer-events: none;
+}
+.theme-high-contrast .game-layout__scenery {
+  display: none;
+}
+.game-layout {
+  --clearance: clamp(10px, 2.4dvh, 28px);
+  --top: max(var(--clearance), env(safe-area-inset-top));
+  --bottom: max(var(--clearance), env(safe-area-inset-bottom));
+  --side: max(14px, env(safe-area-inset-left), env(safe-area-inset-right));
+  --rail: clamp(112px, min(24.4dvh, 22vw), 320px);
+  --gutter: clamp(16px, min(4.9dvh, 4.7vw), 70px);
+}
+.game-layout {
+  --pixel: Fensterlicht, var(--mono);
+  --iris: #e4a5fb;
+  --paper: #ffefd2;
+  --edge-lit: #cb8bec;
+  --edge-shadow: #7745ac;
+  --edge-glint: #f3c1ff;
+  --shadow: #110821;
+  --prong: #edb8fa;
+}
+.theme-high-contrast .game-layout {
+  --iris: white;
+  --paper: white;
+  --edge-lit: white;
+  --edge-shadow: #888;
+  --edge-glint: white;
+  --prong: white;
+  --shadow: black;
+}
+.game-layout__board {
+  --unit: 2px;
+  --unit: clamp(1.5px, round(nearest, calc(var(--cell) * 0.056), 1px), 4px);
+  --frame: calc(var(--unit) * 2);
+  --rim: calc(var(--unit) * 4);
+  box-shadow:
+    0 0 0 var(--unit) #241447,
+    0 0 0 var(--rim) #0c0819,
+    0 0 26px #843be930;
+}
+.game-layout__canvas:focus-visible {
+  outline: 1px solid var(--edge-glint);
+}
+
+.glass-frame {
+  position: absolute;
+  pointer-events: none;
+  inset: calc(-1 * var(--rim));
+  display: block;
+  border: var(--frame) solid var(--edge-lit);
+  box-shadow:
+    0 0 0 1px var(--edge-shadow),
+    inset 0 0 0 1px var(--edge-shadow),
+    0 0 13px #b15bd84d,
+    inset 0 0 12px #9a5cfa1a;
+}
+.glass-frame i {
+  position: absolute;
+  width: calc(6 * var(--unit));
+  height: calc(6 * var(--unit));
+  background: var(--shadow);
+  left: calc(-3 * var(--unit));
+  top: calc(-3 * var(--unit));
+}
+.glass-frame i:nth-child(even) {
+  left: auto;
+  right: calc(-3 * var(--unit));
+  transform: scaleX(-1);
+}
+.glass-frame i:nth-child(n + 3) {
+  top: auto;
+  bottom: calc(-3 * var(--unit));
+  transform: scaleY(-1);
+}
+.glass-frame i:nth-child(4) {
+  transform: scale(-1);
+}
+.glass-frame i::before,
+.glass-frame i::after {
+  content: '';
+  width: calc(2 * var(--unit));
+  height: calc(2 * var(--unit));
+  position: absolute;
+  background: var(--paper);
+  border: var(--unit) solid var(--edge-lit);
+  box-shadow:
+    0 0 0 1px var(--edge-shadow),
+    inset 1px 1px var(--edge-glint);
+}
+.glass-frame i::before {
+  top: 0;
+  left: calc(4 * var(--unit));
+}
+.glass-frame i::after {
+  left: 0;
+  top: calc(4 * var(--unit));
+}
+.theme-high-contrast :is(.game-layout__board, .glass-frame) {
+  box-shadow: none;
+}
+.start-art {
+  shape-rendering: crispEdges;
+}

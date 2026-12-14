@@ -1,11 +1,17 @@
+import type { MenuCue } from './notes';
+import type { Response } from './Arrangement';
 /**
  * Audio manifest types describing available SFX and music assets.
  */
+export type MusicScene = 'start' | 'playing' | 'paused' | 'game-over' | 'record';
+
 export interface SfxDef {
   /** Public URL to the audio file. */
   url: string;
   /** Linear gain multiplier for this SFX (0..1). */
   gain?: number;
+  /** Four equal slices, one for each bar in the harmonic cycle of Lichtwechsel. */
+  chordSlices?: boolean;
   /** Maximum concurrent voices allowed for this SFX. */
   maxPoly?: number;
 }
@@ -32,6 +38,10 @@ export interface AudioManifest {
  * Public audio control surface used by the app.
  */
 export interface IAudio {
+  /** Return the scheduled delay in seconds if the theme is running. */
+  playAnswer?(kind: Response): number | undefined;
+  /** A direct selection or confirmation never waits for sample loading. */
+  playMenu?(kind: MenuCue, index: number): void;
   /** Preload and decode assets from a manifest. */
   preload(manifest: AudioManifest): Promise<void>;
   /** Ensure the audio context is resumed after a user gesture. */
@@ -44,7 +54,7 @@ export interface IAudio {
   /** Stop current music with an optional fade time. */
   stopMusic(opts?: { fadeSec?: number }): void;
   /** Crossfade from current music to another. */
-  crossfade(toId: string, seconds: number): void;
+  crossfade(toId: string, seconds: number, scene?: MusicScene): void;
 
   /**
    * Play the given music only if no track is currently active and no switch is pending.
@@ -62,13 +72,18 @@ export interface IAudio {
  * Adapter interface to abstract Web Audio details for testing.
  */
 export interface IAudioAdapter {
-  preload(manifest: AudioManifest): Promise<void>;
+  /** Schedule the extra music voice relative to the live track. */
+  playAnswer?(kind: Response): number | undefined;
+  /** A direct selection or confirmation never waits for sample loading. */
+  playMenu?(kind: MenuCue, index: number): void;
+  /** Release pending music as soon as both base tracks are available. */
+  preload(manifest: AudioManifest, tracksReady?: () => void): Promise<void>;
   resume(): Promise<void>;
 
   playSfx(id: string, opts: { detuneCents?: number; gain?: number }): void;
   startMusic(id: string, opts: { loop?: boolean; startAt?: number }): void;
   stopMusic(opts: { fadeSec?: number }): void;
-  crossfade(toId: string, seconds: number): void;
+  crossfade(toId: string, seconds: number, scene?: MusicScene): void;
 
   setBusVolume(kind: 'master' | 'music' | 'sfx', value: number): void;
   setMuted(flag: boolean): void;

@@ -34,7 +34,13 @@ export function StartArt({ palette }: { palette: Palette }): JSX.Element {
               strokeWidth=".5"
             />
           ) : (
-            <PreviewCell key={y * 10 + x} x={x} y={y} color={palette.cells[Number(value)]!} />
+            <PreviewCell
+              contrast={palette.highContrast}
+              key={y * 10 + x}
+              x={x}
+              y={y}
+              color={palette.cells[Number(value)]!}
+            />
           ),
         ),
       )}

@@ -1,113 +1,166 @@
-import '../styles/settings.css';
+import { DialogLayer } from './DialogLayer';
 import { useSettings } from '../state/settings';
-import { ACTIONS, ACTION_LABEL, keysFor } from './bindings';
-import { GameDialog } from './GameDialog';
-
-/** Show the current assignments and explain the gestures available on the board. */
-export function HelpModal({ onClose }: { onClose: () => void }): JSX.Element {
+import { ACTIONS, ACTION_LABEL } from './bindings';
+import { Pages } from './menus/Pages';
+import { Lesson, Keycap } from './menus/Guide';
+import type { Settings } from '../state/settings';
+const lessons = [
+  ['Clear a line', 'Fill a row from edge to edge to clear it. Every ten lines, the level goes up.'],
+  [
+    'Find your landing',
+    'The outline shows where your piece will land. Hard Drop sends it straight there.',
+  ],
+  [
+    'Save a piece',
+    'Use Hold to keep a piece for later. Place your current piece before swapping again.',
+  ],
+];
+/** Start with three actions and an example of each using the regular tile renderer. */
+function Basics() {
   const { settings } = useSettings();
   return (
-    <GameDialog
-      name="help"
-      title="Help"
-      width={640}
-      onDismiss={onClose}
-      scrollableByKeyboard
-      actions={
-        <button type="button" className="overlay-action" onClick={onClose} aria-label="close-help">
-          Close
-        </button>
-      }
-    >
-      <div className="game-help">
-        <h3>Controls</h3>
-        <p>
-          Fill a row to clear it. Use Hold to save a piece for later. The outline shows where a Hard
-          Drop will land.
-        </p>
-        <dl className="help-control-grid">
-          {ACTIONS.map((action) => (
+    <div className="lessons">
+      {lessons.map(([title, text], i) => (
+        <article key={title}>
+          <Lesson id={i} theme={settings.theme} />
+          <div>
+            <h3>{title}</h3>
+            <p>{text}</p>
+          </div>
+        </article>
+      ))}
+    </div>
+  );
+}
+/** Follow current bindings, including multiple clockwise keys and inactive half turns. */
+function Keys({ settings }: { settings: Settings }) {
+  const labels: Record<string, string> = {
+    RotateCW: 'Rotate right',
+    RotateCCW: 'Rotate left',
+    Rotate180: 'Rotate 180°',
+  };
+  return (
+    <>
+      <dl className="hotkeys">
+        {[...ACTIONS, 'Pause' as const].map((action) => {
+          const codes =
+            action === 'Pause'
+              ? ['Escape']
+              : settings.bindings.filter((b) => b.action === action).map((b) => b.code);
+          return (
             <div key={action}>
-              <dt>{ACTION_LABEL[action]}</dt>
+              <dt>{labels[action] || ACTION_LABEL[action]}</dt>
               <dd>
                 {action === 'Rotate180' && !settings.allow180
                   ? 'Off'
-                  : keysFor(settings.bindings, action)}
+                  : codes.length
+                    ? codes.map((code) => <Keycap code={code} key={code} />)
+                    : 'Unbound'}
               </dd>
             </div>
-          ))}
-          <div>
-            <dt>Pause or resume</dt>
-            <dd>Escape</dd>
-          </div>
-        </dl>
-        <p>
-          CW means clockwise. CCW means counterclockwise. When enabled, 180° rotation applies to J,
-          L and T.
+          );
+        })}
+      </dl>
+      <p className="hint">
+        Change keys in Settings → Input → Keyboard. The 180° turn works with J, L and T.
+      </p>
+    </>
+  );
+}
+const touch = [
+  ['Move', 'Drag left or right.'],
+  ['Rotate', 'Tap the left half to turn left, the right half to turn right.'],
+  ['Soft Drop', 'Drag down slowly and hold. Release to stop.'],
+  ['Hard Drop', 'Flick down quickly.'],
+  ['Hold', 'Flick up quickly.'],
+  ['Pause', 'Tap the pause button.'],
+];
+const mouse = [
+  ['Move', 'Move across the board.'],
+  ['Rotate', 'Scroll up to turn left, down to turn right.'],
+  ['Rotate 180°', 'Middle click when enabled.'],
+  ['Soft Drop', 'Hold the right button.'],
+  ['Hard Drop', 'Click the left button.'],
+  ['Hold', 'Press both buttons together.'],
+];
+/** Pair short gesture descriptions with their visible outcomes and surface disabled inputs. */
+function Gestures({ settings, screen }: { settings: Settings; screen: boolean }) {
+  const off = screen ? settings.touchControlsMode === 'off' : !settings.mouseControls;
+  return (
+    <>
+      {off && (
+        <p className="hint disabled">
+          {screen ? 'Touch' : 'Mouse'} controls are off. Enable them in Settings → Input → Mouse
+          &amp; touch.
         </p>
-        <h3>Touch Controls</h3>
-        <dl className="help-control-grid">
-          <div>
-            <dt>Move</dt>
-            <dd>Drag horizontally</dd>
+      )}
+      <dl className="moves">
+        {(screen ? touch : mouse).map(([label, guide]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{guide}</dd>
           </div>
-          <div>
-            <dt>Rotate</dt>
-            <dd>Tap the left board half for CCW or right half for CW</dd>
+        ))}
+      </dl>
+    </>
+  );
+}
+/** Match actual scoring, including streaks, individual dropped cells and active time. */
+function Points() {
+  return (
+    <>
+      <div className="values">
+        {[100, 300, 500, 800].map((score, i) => (
+          <div key={score}>
+            <span aria-hidden="true">
+              {Array.from({ length: i + 1 }, (_, j) => (
+                <i key={j} />
+              ))}
+            </span>
+            <b>
+              {i + 1} {i ? 'lines' : 'line'}
+            </b>
+            <strong>{score}</strong>
           </div>
-          <div>
-            <dt>Soft Drop</dt>
-            <dd>Drag down slowly and hold. Release to stop.</dd>
-          </div>
-          <div>
-            <dt>Hard Drop</dt>
-            <dd>Flick down quickly</dd>
-          </div>
-          <div>
-            <dt>Hold</dt>
-            <dd>Flick up quickly</dd>
-          </div>
-          <div>
-            <dt>Pause</dt>
-            <dd>Tap the pause button</dd>
-          </div>
-        </dl>
-        <h3>Mouse Controls</h3>
-        {!settings.mouseControls && <p>Enable Mouse Controls in Settings to use these actions.</p>}
-        <dl className="help-control-grid">
-          <div>
-            <dt>Move</dt>
-            <dd>Move horizontally over the board</dd>
-          </div>
-          <div>
-            <dt>Rotate</dt>
-            <dd>Wheel up for CCW or down for CW</dd>
-          </div>
-          <div>
-            <dt>Rotate 180°</dt>
-            <dd>Middle click when enabled</dd>
-          </div>
-          <div>
-            <dt>Soft Drop</dt>
-            <dd>Hold the right button</dd>
-          </div>
-          <div>
-            <dt>Hard Drop</dt>
-            <dd>Left click</dd>
-          </div>
-          <div>
-            <dt>Hold</dt>
-            <dd>Press both buttons together</dd>
-          </div>
-        </dl>
-        <h3>Scoring Basics</h3>
-        <p>
-          Clearing one, two, three or four lines earns 100, 300, 500 or 800 base points. Consecutive
-          four-line clears and combos add bonuses. Each cell earns one extra point on a Soft Drop
-          and two on a Hard Drop. When scores tie, the faster run ranks higher. New runs count only
-          active play time and exclude pauses.
-        </p>
+        ))}
       </div>
-    </GameDialog>
+      <dl className="moves">
+        <div>
+          <dt>Combo</dt>
+          <dd>Clear lines on consecutive pieces for a growing bonus of 50 points per step.</dd>
+        </div>
+        <div>
+          <dt>Back to back</dt>
+          <dd>
+            Two four-line clears with no smaller clear between them give 1,200 points for the
+            second.
+          </dd>
+        </div>
+        <div>
+          <dt>Drop</dt>
+          <dd>Soft Drop earns 1 point per cell. Hard Drop earns 2.</dd>
+        </div>
+        <div>
+          <dt>Ties</dt>
+          <dd>Less active time wins. Pauses don’t count.</dd>
+        </div>
+      </dl>
+    </>
+  );
+}
+/** Open a read-only guide from either the title or the pause screen. */
+export function HelpModal({ onClose }: { onClose: () => void }) {
+  const { settings } = useSettings();
+  return (
+    <DialogLayer className="station" labelledBy="help-title" label="help" onDismiss={onClose}>
+      <Pages title="Help" sections={['Basics', 'Keys', 'Touch', 'Mouse', 'Points']} exit={onClose}>
+        {(key) => {
+          if (key === 'Basics') return <Basics />;
+          if (key === 'Keys') return <Keys settings={settings} />;
+          if (key === 'Points') return <Points />;
+          return <Gestures settings={settings} screen={key === 'Touch'} />;
+        }}
+      </Pages>
+    </DialogLayer>
   );
 }

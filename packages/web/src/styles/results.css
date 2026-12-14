@@ -1,31 +1,3 @@
-.result-stats {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
-  gap: var(--gap);
-  align-items: baseline;
-}
-.result-stats strong {
-  display: block;
-  font-size: 24px;
-}
-.result-stats div:first-child strong {
-  font-size: clamp(32px, 6vw, 46px);
-  line-height: 1.15;
-  letter-spacing: -0.04em;
-}
-.result-rank,
-.result-rank strong {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.result-rank {
-  color: var(--accent);
-  margin: 14px 0 22px;
-  justify-content: space-between;
-  font-size: 15px;
-}
 .result-table {
   font-size: 14px;
   width: 100%;
@@ -51,10 +23,6 @@
   font-weight: 700;
 }
 @media (max-width: 500px) {
-  .result-stats {
-    grid-template-columns: minmax(0, 1.8fr) 48px 48px;
-    gap: 6px;
-  }
   .result-table {
     font-size: 12px;
   }

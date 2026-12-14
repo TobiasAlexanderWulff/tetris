@@ -26,6 +26,7 @@ describe('Highscore settings', () => {
         <SettingsModal onClose={() => {}} />
       </SettingsProvider>,
     );
+    fireEvent.click(screen.getByRole('tab', { name: 'Scores' }));
   });
 
   afterEach(() => {

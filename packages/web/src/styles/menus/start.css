@@ -1,0 +1,202 @@
+/* One board, one frame and one skyline, with no simulation cells visible before Start. */
+.game-layout[data-phase='start'] .game-layout__canvas {
+  visibility: hidden;
+}
+.game-layout[data-phase='start'] .game-layout__board {
+  --line: clamp(1px, round(nearest, calc(0.047 * var(--cell)), 1px), 3px);
+  --ruling: #2c2051;
+  background:
+    linear-gradient(90deg, var(--ruling) 0 var(--line), transparent var(--line)) 0 0/10% 100%,
+    linear-gradient(var(--ruling) 0 var(--line), transparent var(--line)) 0 0/100% 5%,
+    linear-gradient(155deg, #0c0a20, #09091b 55%, #100b22);
+}
+.theme-high-contrast .game-layout[data-phase='start'] .game-layout__board {
+  --ruling: #373737;
+  background-color: black;
+}
+.start-art {
+  display: block;
+  position: absolute;
+  inset: auto 0 0;
+  width: 100%;
+  height: 25%;
+  pointer-events: none;
+}
+.start-art > rect {
+  display: none;
+}
+/* Native modal with the same fit and safe-area offsets as the playfield. */
+.arrival {
+  --span: calc(10 * var(--cell));
+  --strip-offset: 0px;
+  --pause-cursor: var(--prong);
+  --pause-text: var(--paper);
+  --pause-stroke: clamp(2px, round(nearest, calc(0.11 * var(--cell)), 1px), 7px);
+  --veil: #09081b;
+  --shade: #713aa5;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  width: var(--span);
+  height: calc(2 * var(--span));
+  max-width: none;
+  max-height: none;
+  background: none;
+  overflow: visible;
+  transform: translateY(calc(var(--strip-offset) + (var(--top) - var(--bottom)) / 2));
+  color: var(--iris);
+  font: normal 16px/1 var(--pixel);
+  text-align: center;
+}
+.arrival::backdrop {
+  background: none;
+}
+.landing {
+  container-type: inline-size;
+  width: 100%;
+  height: 100%;
+  text-transform: uppercase;
+  position: relative;
+  isolation: isolate;
+}
+.marquee {
+  width: 100%;
+  position: absolute;
+  top: 21.7%;
+  display: grid;
+  justify-items: center;
+  gap: calc(0.6 * var(--cell));
+}
+.marathon {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: max(10px, calc(0.51 * var(--cell)));
+  color: var(--iris);
+  padding: 0 0 0.11em 0.26em;
+  letter-spacing: 0.24em;
+  text-shadow: 0 0.09em #472260;
+}
+.marathon::before,
+.marathon::after {
+  content: '';
+  width: 1.75em;
+  height: max(2px, 0.13em);
+  background: var(--iris);
+}
+.marathon::before {
+  margin-right: 0.72em;
+}
+.marathon::after {
+  margin-left: 0.5em;
+}
+.marquee .start-title {
+  margin: 0;
+  width: 90%;
+  max-width: none;
+  line-height: 0;
+  color: var(--paper);
+}
+.start-title svg {
+  display: block;
+  width: 100%;
+  shape-rendering: crispEdges;
+  filter: drop-shadow(0 calc(0.21 * var(--cell)) var(--shade))
+    drop-shadow(0 calc(0.07 * var(--cell)) #160f30);
+}
+.marquee:before,
+.launch-options:after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  inset: -14% -1%;
+  background: linear-gradient(90deg, transparent 0, var(--veil) 11% 89%, transparent);
+  mask-image: linear-gradient(transparent, var(--veil) 18% 82%, transparent);
+}
+.launch-options {
+  position: absolute;
+  top: 44%;
+  left: 9.5%;
+  width: 81%;
+  display: grid;
+  justify-items: center;
+  gap: calc(0.04 * var(--cell));
+}
+.launch-options:after {
+  inset: -6% -3%;
+  background:
+    radial-gradient(ellipse 66% 25% at 50% 20%, var(--veil) 53%, transparent),
+    radial-gradient(ellipse 52% 21% at 50% 58%, var(--veil) 55%, transparent),
+    radial-gradient(ellipse 35% 20% at 50% 82%, var(--veil) 54%, transparent);
+}
+.launch-options button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  width: 100%;
+  min-height: max(44px, calc(1.09 * var(--cell)));
+  padding: 0 0 0.11em 0.1em;
+  background: none;
+  font: normal max(13px, calc(0.625 * var(--cell))) / 1 var(--pixel);
+  text-transform: uppercase;
+  letter-spacing: 0.012em;
+  color: var(--iris);
+  white-space: nowrap;
+  text-shadow: 0 0.08em #3d1c5f;
+}
+.launch-options .launch {
+  font-size: calc(0.787 * var(--cell));
+  min-height: max(44px, calc(1.6 * var(--cell)));
+  margin-bottom: calc(0.38 * var(--cell));
+}
+@media (hover: hover) {
+  .launch-options button:hover {
+    color: var(--paper);
+    text-shadow: 0 0 0.34em #d77effaa;
+  }
+}
+.launch-options button:active {
+  color: #ffcb6b;
+}
+.theme-high-contrast .arrival {
+  --veil: black;
+}
+.theme-high-contrast .start-title svg {
+  filter: none;
+}
+@media (forced-colors: active) {
+  .launch-options button:focus {
+    outline: 2px solid Highlight;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .landing[data-motion='true'] .launch-options button:focus::before {
+    animation: settle 0.16s steps(3, end) both;
+  }
+  @keyframes settle {
+    from {
+      transform: translateX(-20%);
+    }
+    to {
+      transform: none;
+    }
+  }
+}
+
+.menu-film {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  image-rendering: pixelated;
+}
+/* No stack, preview or reward can be read behind a pause, a child dialog or the result. */
+.game-layout:not([data-phase='playing']) :is(.game-layout__left-rail, .game-layout__right-rail),
+.game-layout:is([data-phase='paused'], [data-phase='game-over']) .game-layout__board {
+  visibility: hidden;
+}

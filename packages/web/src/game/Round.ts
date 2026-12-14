@@ -27,10 +27,17 @@ export class Round {
     if (!this.finished && this.startedAt === undefined) this.startedAt = this.now();
   }
 
+  /** Read the unrounded active clock for the board and scenery, including while paused. */
+  activeMs(): number {
+    return (
+      this.elapsed + (this.startedAt === undefined ? 0 : Math.max(0, this.now() - this.startedAt))
+    );
+  }
+
   /** Close the running interval, keeping fractions until the final submission. */
   pause(): void {
     if (this.startedAt === undefined) return;
-    this.elapsed += Math.max(0, this.now() - this.startedAt);
+    this.elapsed = this.activeMs();
     this.startedAt = undefined;
   }
 

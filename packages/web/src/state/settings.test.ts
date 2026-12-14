@@ -61,6 +61,58 @@ describe('settings validation', () => {
     localStorage.clear();
   });
 
+  it('starts on the rooftop with quiet motifs for new and pre-location profiles', () => {
+    const firstVisit = { background: 'roof', pieceMotifs: true };
+    expect(loadSettings()).toMatchObject(firstVisit);
+
+    localStorage.setItem(KEY, JSON.stringify({ das: 235, animations: false }));
+    const upgraded = { ...firstVisit, das: 235, animations: false };
+    expect(loadSettings()).toMatchObject(upgraded);
+    expect(JSON.parse(localStorage.getItem(KEY)!)).toMatchObject(upgraded);
+  });
+
+  it.each(['roof', 'cabin', 'minimal'])(
+    'keeps both motif choices for %s on reload',
+    (background) => {
+      for (const pieceMotifs of [true, false]) {
+        const saved = { background, pieceMotifs };
+        store(saved);
+        expect(loadSettings()).toMatchObject(saved);
+        expect(JSON.parse(localStorage.getItem(KEY)!)).toMatchObject(saved);
+      }
+    },
+  );
+
+  it.each([undefined, null, 'false', 0])(
+    'repairs a missing or invalid motif setting (%j) without changing the saved location',
+    (pieceMotifs) => {
+      store({ background: 'minimal', pieceMotifs });
+      const expected = { background: 'minimal', pieceMotifs: defaultSettings().pieceMotifs };
+      expect(loadSettings()).toMatchObject(expected);
+      expect(JSON.parse(localStorage.getItem(KEY)!)).toMatchObject(expected);
+    },
+  );
+
+  it.each([undefined, null, false, 'unknown', { id: 'cabin' }])(
+    'repairs only a missing or invalid location (%j)',
+    (background) => {
+      const original = {
+        ...defaultSettings(),
+        theme: 'color-blind',
+        das: 291,
+        pieceMotifs: false,
+        audio: { master: 0.38, music: 0.64, sfx: 0.82, muted: true },
+        bindings: [
+          { code: 'KeyW', action: 'RotateCW' },
+          { code: 'KeyF', action: 'Rotate180' },
+        ],
+      };
+      localStorage.setItem(KEY, JSON.stringify({ ...original, background }));
+      expect(loadSettings()).toEqual({ ...original, background: 'roof' });
+      expect(JSON.parse(localStorage.getItem(KEY)!)).toEqual({ ...original, background: 'roof' });
+    },
+  );
+
   it('uses the keyboard defaults without sharing editable bindings across sessions', () => {
     const settings = defaultSettings();
     expect(settings.bindings).toEqual(DEFAULT_INPUT.bindings);

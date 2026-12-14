@@ -1,14 +1,17 @@
-import { TETROMINO_SHAPES, type EngineEvent, type PieceState, type Snapshot } from '@tetris/core';
+import { TETROMINO_SHAPES, type Engine, type PieceState, type Snapshot } from '@tetris/core';
 import { EffectScheduler } from '../effects/Effects';
 import type { NewHighscoreEntry } from '../highscore/types';
 import { KeyboardInput } from '../input/KeyboardInput';
 import { MouseInput } from '../input/MouseInput';
 import { MultiInput } from '../input/MultiInput';
 import { TouchInput } from '../input/TouchInput';
+import { Scenery } from '../renderer/Scenery';
+import { defaultBackground, type Background } from '../state/background';
 import { CanvasRenderer } from '../renderer/CanvasRenderer';
 import type { Palette } from '../renderer/colors';
 import type { Settings } from '../state/settings';
 import { createDefaultEngine, GameHost } from './GameHost';
+import { createPresentationHandler, type Placement, type PresentationEvent } from './Placement';
 import { Round } from './Round';
 
 /** The UI keeps only scalar values and the short preview queue across ticks. */
@@ -20,23 +23,30 @@ export type HudState = Pick<
 /** Callbacks for one session. The owner supplies the UI, storage and audio policy. */
 interface SessionEvents {
   onHud: (state: HudState) => void;
-  onAudio: (event: EngineEvent) => void;
-  onClear: (event: Extract<EngineEvent, { type: 'LinesCleared' }>) => void;
-  onFinish: (entry: NewHighscoreEntry) => void;
+  onAudio: (event: PresentationEvent, seconds: number, motifs: boolean) => number | void;
+  onPlacement: (placement: Placement) => void;
+  onFinish: (entry: NewHighscoreEntry, heights: number[]) => void;
+}
+
+/** Freeze the ten visible column heights before the engine reuses its board. */
+export function columnHeights({
+  board,
+  width,
+  heightVisible,
+  bufferRows,
+}: Pick<Snapshot, 'board' | 'width' | 'heightVisible' | 'bufferRows'>): number[] {
+  return Array.from({ length: width }, (_, x) => {
+    for (let y = 0; y < heightVisible; y++) {
+      if (board[(y + bufferRows) * width + x]) return heightVisible - y;
+    }
+    return 0;
+  });
 }
 
 /** Width in cells used to rearm mouse movement after a rotation or spawn. */
 function pieceWidth(piece: PieceState): number {
   const columns = TETROMINO_SHAPES[piece.id][piece.rotation].map((cell) => cell.x);
   return Math.max(...columns) - Math.min(...columns) + 1;
-}
-
-/** Optional particles stay off for small devices and reduced-motion preferences. */
-function allowParticles(): boolean {
-  return (
-    !/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent) &&
-    !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-  );
 }
 
 /**
@@ -46,12 +56,34 @@ function allowParticles(): boolean {
 export function createGameSession(
   canvas: HTMLCanvasElement,
   events: SessionEvents,
-  round = new Round(),
+  {
+    round = new Round(),
+    sceneryCanvas,
+    engine = createDefaultEngine({}, round.seed),
+  }: { round?: Round; sceneryCanvas?: HTMLCanvasElement; engine?: Engine } = {},
 ) {
-  const engine = createDefaultEngine({}, round.seed);
-  const renderer = new CanvasRenderer(canvas);
+  const initial = engine.getSnapshot();
+  const scenery = sceneryCanvas ? new Scenery(sceneryCanvas, canvas) : undefined;
+  const renderer = new CanvasRenderer(
+    canvas,
+    undefined,
+    () => round.activeMs(),
+    (time) => scenery?.draw(time),
+  );
   const effects = new EffectScheduler();
-  effects.setAllowParticles(allowParticles());
+  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  let motifs = true;
+  let animations = true;
+  let highContrast = false;
+  let background: Background = defaultBackground;
+
+  /** Apply changes from either the OS or settings without starting a new round. */
+  function applyMotion() {
+    const moving = animations && !reduced?.matches && !highContrast;
+    effects.setMotion(moving);
+    scenery?.configure(moving, highContrast, background);
+  }
+  reduced?.addEventListener('change', applyMotion);
   renderer.setEffects(effects);
   const keyboard = new KeyboardInput();
   const mouse = new MouseInput();
@@ -78,14 +110,19 @@ export function createGameSession(
     events.onHud(last);
   }
 
-  // A placement updates points and lines before the next spawn or final GameOver.
-  const unsubscribe = engine.subscribe((event) => {
-    events.onAudio(event);
+  /** Share the completed placement with audio and visuals before advancing the HUD or finishing. */
+  const present = createPresentationHandler((event) => {
+    const time = round.activeMs();
+    const delay = events.onAudio(event, time / 1000, motifs);
     switch (event.type) {
-      case 'LinesCleared':
-        events.onClear(event);
-        effects.onLinesCleared(event.rows, performance.now());
+      case 'Placement': {
+        scenery?.place(event, time / 1000, delay ?? undefined);
+        events.onPlacement(event);
+        if (event.clear) {
+          effects.onLinesCleared(event.clear.rows, time);
+        }
         break;
+      }
       case 'PieceSpawned':
       case 'PieceRotated': {
         const state = engine.getSnapshot();
@@ -93,7 +130,7 @@ export function createGameSession(
         const piece = state.active;
         if (!piece) break;
         if (event.type === 'PieceSpawned' && event.id === piece.id) {
-          effects.onPieceSpawned(piece.id, piece.position, piece.rotation, performance.now());
+          effects.onPieceSpawned(piece, round.activeMs());
         }
         mouse.armStartDragThresholdForPiece(pieceWidth(piece));
         break;
@@ -104,14 +141,15 @@ export function createGameSession(
         if (!result) break;
         host.setPaused(true);
         publishHud(state);
-        events.onFinish(result);
+        events.onFinish(result, columnHeights(state));
         break;
       }
     }
-  });
+  }, initial.active?.id);
 
+  const unsubscribe = engine.subscribe(present);
   host.start(true);
-  publishHud(engine.getSnapshot());
+  publishHud(initial);
 
   return {
     /** Apply preferences without replacing the engine, clock or input listeners. */
@@ -126,7 +164,11 @@ export function createGameSession(
           mouseSensitivityPxPerCell === 'auto' ? undefined : mouseSensitivityPxPerCell,
       });
       touch.updateConfig({ enabled: touchEnabled, allow180 });
-      effects.setEnabled(settings.animations);
+      motifs = settings.pieceMotifs;
+      background = settings.background;
+      animations = settings.animations;
+      highContrast = !!palette.highContrast;
+      applyMotion();
       renderer.setPalette(palette);
     },
 
@@ -140,6 +182,8 @@ export function createGameSession(
     /** Detach the subscriber and cancel the frame and input sources owned by this round. */
     dispose(): void {
       unsubscribe();
+      reduced?.removeEventListener('change', applyMotion);
+      scenery?.dispose();
       host.dispose();
     },
   };

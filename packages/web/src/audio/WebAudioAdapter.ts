@@ -1,7 +1,22 @@
-import type { AudioManifest, IAudioAdapter } from './types';
+import { createScore } from './Score';
+import { coda, MenuSounds, type MenuCue } from './notes';
+import { cadenceIndex, chordAt } from './timing';
+import { scheduleAnswer } from './Countervoice';
+import { loadBuffers } from './buffers';
+import type { Response } from './Arrangement';
+import type { MusicScene, AudioManifest, IAudioAdapter } from './types';
 
 /** Gain controls shared by the live and offline graphs. */
 type Bus = 'master' | 'music' | 'sfx';
+
+/** A track carries the exact audio-clock origin used for sample-aligned answers. */
+interface Track {
+  id: string;
+  dispose(): void;
+  mix?: (scene: MusicScene) => void;
+  gain: GainNode;
+  origin: number;
+}
 
 /** Own the audio context, decoded buffers and the independent music and effect buses. */
 export class WebAudioAdapter implements IAudioAdapter {
@@ -11,7 +26,13 @@ export class WebAudioAdapter implements IAudioAdapter {
   private muted = false;
   private manifest: AudioManifest | null = null;
   private buffers = new Map<string, AudioBuffer>();
-  private currentMusic: { id: string; node: AudioBufferSourceNode; gain: GainNode } | null = null;
+  private currentMusic: Track | null = null;
+  private answer?: ReturnType<typeof scheduleAnswer>;
+  private menu?: MenuSounds;
+  private stopCoda?: () => void;
+  private stopCadence?: () => void;
+  /** Last completed preload, used by the local audio probe. */
+  sampleStats?: Awaited<ReturnType<typeof loadBuffers>>;
 
   /** Use a live browser context by default, or an offline context for sample-level tests. */
   constructor(
@@ -38,35 +59,13 @@ export class WebAudioAdapter implements IAudioAdapter {
   }
 
   /** Preload and decode manifest assets. */
-  async preload(manifest: AudioManifest): Promise<void> {
+  async preload(manifest: AudioManifest, tracksReady?: () => void): Promise<void> {
     this.manifest = manifest;
     // No-op if empty
     if (!manifest || (!Object.keys(manifest.sfx).length && !Object.keys(manifest.music).length))
       return;
-    const ctx = this.ensureCtx();
-    const entries: [string, string][] = [
-      ...Object.entries(manifest.sfx).map(
-        ([id, def]) => [`sfx:${id}`, def.url] as [string, string],
-      ),
-      ...Object.entries(manifest.music).map(
-        ([id, def]) => [`music:${id}`, def.url] as [string, string],
-      ),
-    ];
-    // Fetch in parallel; allow failures to be caught per asset.
-    await Promise.allSettled(
-      entries.map(async ([key, url]) => {
-        try {
-          const res = await fetch(url);
-          const arr = await res.arrayBuffer();
-          const buf = await ctx.decodeAudioData(arr.slice(0));
-          this.buffers.set(key, buf);
-        } catch (err) {
-          // Tolerate missing/decoding failures; leave buffer absent.
-          // eslint-disable-next-line no-console
-          console.warn('[audio] failed to load', url, err);
-        }
-      }),
-    );
+    this.buffers = new Map();
+    this.sampleStats = await loadBuffers(this.ensureCtx(), manifest, this.buffers, tracksReady);
   }
 
   /** Resume audio context after a user gesture. */
@@ -75,16 +74,27 @@ export class WebAudioAdapter implements IAudioAdapter {
     if (ctx.state === 'suspended') await ctx.resume();
   }
 
+  /** Only a user gesture can arm the context. A bare hover remains silent until then. */
+  playMenu(kind: MenuCue, index: number) {
+    const ctx = this.ctx;
+    if (!ctx || ctx.state === 'closed' || !this.target('master') || !this.target('sfx')) return;
+    if (kind === 'hover' && ctx.state !== 'running') return;
+    this.menu ??= new MenuSounds(ctx, this.buses!.sfx);
+    this.menu.play(kind, index, ctx.currentTime - (this.currentMusic?.origin ?? ctx.currentTime));
+  }
+
   /** Play a decoded one‑shot SFX buffer. */
   playSfx(id: string, opts: { detuneCents?: number; gain?: number }): void {
     if (!this.manifest) return;
+    if (id === 'eight' && !this.buffers.has('sfx:eight')) id = 'tetris';
     const def = this.manifest.sfx[id];
     if (!def) return;
     const key = `sfx:${id}`;
     const buf = this.buffers.get(key);
-    if (!buf) return;
+    if (!buf || !this.target('master') || !this.target('sfx')) return;
 
     const ctx = this.ensureCtx();
+    if (!('startRendering' in ctx) && ctx.state !== 'running') return;
     const src = ctx.createBufferSource();
     src.buffer = buf;
     const g = ctx.createGain();
@@ -94,9 +104,26 @@ export class WebAudioAdapter implements IAudioAdapter {
     src.connect(g);
     g.connect(this.buses!.sfx);
     const when = ctx.currentTime;
-    src.start(when);
-    // Auto stop
+    const track = this.currentMusic;
+    const elapsed = track?.id === 'theme_main' ? when - track.origin : 0;
+    /** Release the previous flourish independently of music, impact and user gain. */
+    const release = () => {
+      const now = ctx.currentTime;
+      g.gain.setValueAtTime(g.gain.value, now);
+      g.gain.linearRampToValueAtTime(0, now + 0.085);
+      src.stop(now + 0.09);
+    };
+    if (id === 'eight') {
+      this.stopCadence?.();
+      this.stopCadence = release;
+      const duration = buf.duration / 20;
+      src.start(when, cadenceIndex(elapsed) * duration, duration);
+    } else if (def.chordSlices) {
+      const duration = buf.duration / 4;
+      src.start(when, chordAt(elapsed) * duration, duration);
+    } else src.start(when);
     src.onended = () => {
+      if (this.stopCadence === release) this.stopCadence = undefined;
       try {
         src.disconnect();
         g.disconnect();
@@ -110,13 +137,23 @@ export class WebAudioAdapter implements IAudioAdapter {
    * Create and start a music source without replacing the current track.
    * Callers decide whether the source replaces or overlaps the current one.
    */
-  private createMusicSource(
-    id: string,
-    opts: { loop?: boolean; startAt?: number },
-  ): { id: string; node: AudioBufferSourceNode; gain: GainNode } | null {
+  private createMusicSource(id: string, opts: { loop?: boolean; startAt?: number }): Track | null {
     if (!this.manifest) return null;
     const def = this.manifest.music[id];
     if (!def) return null;
+    if (this.manifest.music.harmony && (id === 'theme_main' || id === 'menu_ambient')) {
+      const ctx = this.ensureCtx();
+      return {
+        id,
+        ...createScore(
+          ctx,
+          this.buffers,
+          this.buses!.music,
+          id === 'theme_main' ? 'playing' : 'start',
+          opts.startAt,
+        ),
+      };
+    }
     const buf = this.buffers.get(`music:${id}`);
     if (!buf) return null;
 
@@ -131,18 +168,68 @@ export class WebAudioAdapter implements IAudioAdapter {
     src.loop = opts.loop ?? def.loop ?? true;
     if (def.loopStart != null) src.loopStart = def.loopStart;
     if (def.loopEnd != null) src.loopEnd = def.loopEnd;
-    src.start(ctx.currentTime, opts.startAt ?? 0);
-    return { id, node: src, gain: g };
+    const when = ctx.currentTime;
+    const offset = opts.startAt ?? 0;
+    src.start(when, offset);
+    return {
+      id,
+      gain: g,
+      origin: when - offset,
+      /** Release a single music track and its gain. */
+      dispose() {
+        src.stop();
+        src.disconnect();
+        g.disconnect();
+      },
+    };
   }
 
   /** Stop and disconnect a music track immediately. */
-  private disposeTrack(track: { node: AudioBufferSourceNode; gain: GainNode }): void {
+  private disposeTrack(track: Track): void {
     try {
-      track.node.stop();
-      track.node.disconnect();
-      track.gain.disconnect();
+      track.dispose();
     } catch {
       /* ignore */
+    }
+  }
+
+  /** Share the live track clock and gain. Busy or inaudible replies are discarded. */
+  playAnswer(kind: Response): number | undefined {
+    if (kind === 'quiet') {
+      this.answer?.release(true);
+      this.answer = undefined;
+      return;
+    }
+    const track = this.currentMusic;
+    const buffer = this.buffers.get(
+      kind === 'level' ? 'music:level_answer' : 'music:answer_' + kind,
+    );
+    if (!buffer || !this.ctx || track?.id !== 'theme_main') return;
+    if (!('startRendering' in this.ctx) && this.ctx.state !== 'running') return;
+    if (!this.target('master') || !this.target('music')) return;
+    const next = scheduleAnswer(
+      kind,
+      this.ctx,
+      buffer,
+      track.gain,
+      track.origin,
+      this.answer?.end ?? 0,
+    );
+    if (next) this.answer = next;
+    return next?.delay;
+  }
+
+  /** Cancel any lingering reactions across pauses, restarts or muted buses. */
+  private endAnswer(bus?: Bus): void {
+    if (bus !== 'sfx') {
+      this.stopCoda?.();
+      this.stopCoda = undefined;
+      this.answer?.release();
+      this.answer = undefined;
+    }
+    if (bus !== 'music') {
+      this.stopCadence?.();
+      this.stopCadence = undefined;
     }
   }
 
@@ -151,15 +238,18 @@ export class WebAudioAdapter implements IAudioAdapter {
     // Validate/start the replacement first so a bad id leaves current music alone.
     const next = this.createMusicSource(id, opts);
     if (!next) return;
+    this.endAnswer();
     if (this.currentMusic) this.disposeTrack(this.currentMusic);
     this.currentMusic = next;
   }
 
   /** Stop current music, optionally fading out. */
   stopMusic(opts: { fadeSec?: number }): void {
+    this.endAnswer();
     if (!this.currentMusic) return;
     const ctx = this.ensureCtx();
-    const { node, gain } = this.currentMusic;
+    const prev = this.currentMusic;
+    const { gain } = prev;
     const fade = Math.max(0, opts.fadeSec ?? 0);
     if (fade > 0) {
       const now = ctx.currentTime;
@@ -170,15 +260,7 @@ export class WebAudioAdapter implements IAudioAdapter {
       } catch {
         /* ignore */
       }
-      setTimeout(() => {
-        try {
-          node.stop();
-          node.disconnect();
-          gain.disconnect();
-        } catch {
-          /* ignore */
-        }
-      }, fade * 1000);
+      setTimeout(() => this.disposeTrack(prev), fade * 1000);
     } else {
       this.disposeTrack(this.currentMusic);
     }
@@ -186,11 +268,44 @@ export class WebAudioAdapter implements IAudioAdapter {
   }
 
   /** Crossfade from current track to a new one over the given seconds. */
-  crossfade(toId: string, seconds: number): void {
+  crossfade(toId: string, seconds: number, scene?: MusicScene): void {
+    if (scene && this.manifest?.music.harmony) {
+      const ctx = this.ensureCtx();
+      this.endAnswer();
+      if (this.currentMusic?.mix) {
+        this.currentMusic.id = toId;
+        this.currentMusic.mix(scene);
+        if (
+          (scene === 'game-over' || scene === 'record') &&
+          this.target('master') &&
+          this.target('music')
+        ) {
+          this.stopCoda = coda(
+            ctx,
+            this.currentMusic.gain,
+            this.currentMusic.origin,
+            scene === 'record',
+          );
+        }
+      } else {
+        this.currentMusic?.dispose();
+        // Loading mid-round must never replay an earlier end or pause cue.
+        this.currentMusic = {
+          id: toId,
+          ...createScore(ctx, this.buffers, this.buses!.music, scene),
+        };
+      }
+      return;
+    }
     // Start the replacement without touching the current track; the previous
     // track must keep playing while both gains ramp.
     const next = this.createMusicSource(toId, {});
-    if (!next) return;
+    if (!next) {
+      // A failed menu track must still end the round's replies and pending pickups.
+      if (this.manifest?.music[toId]) this.stopMusic({ fadeSec: seconds });
+      return;
+    }
+    this.endAnswer();
     const prev = this.currentMusic;
     this.currentMusic = next;
     const ctx = this.ensureCtx();
@@ -226,6 +341,7 @@ export class WebAudioAdapter implements IAudioAdapter {
   setBusVolume(kind: Bus, value: number): void {
     if (this.levels[kind] === value) return;
     this.levels[kind] = value;
+    if (!value) this.endAnswer(kind);
     if (kind !== 'master' || !this.muted) this.rampBus(kind);
   }
 
@@ -233,6 +349,7 @@ export class WebAudioAdapter implements IAudioAdapter {
   setMuted(flag: boolean): void {
     if (this.muted === flag) return;
     this.muted = flag;
+    if (flag) this.endAnswer();
     this.rampBus('master');
   }
 

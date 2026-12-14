@@ -9,6 +9,7 @@ export function pieceColor(id: TetrominoId, palette: Palette): string {
  * Palette of colors used by the renderer and UI.
  */
 export type Palette = {
+  highContrast?: boolean;
   bg: string;
   grid: string;
   ghost: string;
@@ -18,13 +19,13 @@ export type Palette = {
 };
 
 const baseCells: Record<number, string> = {
-  1: '#3fd9f5', // I
-  2: '#ffda55', // O
-  3: '#b282ff', // T
-  4: '#52dc9f', // S
-  5: '#ff6485', // Z
-  6: '#598aff', // J
-  7: '#ff9c52', // L
+  1: '#00e7f7', // I
+  2: '#ffd326', // O
+  3: '#c881fc', // T
+  4: '#19f28b', // S
+  5: '#ff5079', // Z
+  6: '#3e7dff', // J
+  7: '#ff952e', // L
 };
 
 /**
@@ -36,8 +37,8 @@ export function getPalette(name: 'default' | 'dark' | 'high-contrast' | 'color-b
     case 'color-blind':
       // Okabe–Ito inspired mapping for distinctiveness under CVD
       return {
-        bg: '#0c0d1b',
-        grid: '#212239',
+        bg: '#0a091d',
+        grid: '#41316d',
         ghost: '#a3a3a3',
         text: '#e2e8f0',
         panelBg: 'rgba(15,15,18,0.6)',
@@ -53,6 +54,7 @@ export function getPalette(name: 'default' | 'dark' | 'high-contrast' | 'color-b
       };
     case 'high-contrast':
       return {
+        highContrast: true,
         bg: '#000000',
         grid: '#666666',
         ghost: '#FFFFFF',
@@ -71,8 +73,8 @@ export function getPalette(name: 'default' | 'dark' | 'high-contrast' | 'color-b
     case 'default':
       return {
         bg: '#111328',
-        grid: '#212239',
-        ghost: '#94a3b8',
+        grid: '#41316d',
+        ghost: '#efe6dc',
         text: '#e2e8f0',
         panelBg: 'rgba(15,15,18,0.6)',
         cells: { ...baseCells },
@@ -80,9 +82,9 @@ export function getPalette(name: 'default' | 'dark' | 'high-contrast' | 'color-b
     case 'dark':
     default:
       return {
-        bg: '#0c0d1b',
-        grid: '#212239',
-        ghost: '#94a3b8',
+        bg: '#0a091d',
+        grid: '#41316d',
+        ghost: '#efe6dc',
         text: '#e2e8f0',
         panelBg: 'rgba(15,15,18,0.6)',
         cells: { ...baseCells },

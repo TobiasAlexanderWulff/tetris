@@ -1,4 +1,6 @@
 import React from 'react';
+import { backgrounds, defaultBackground, type Background } from './background';
+import { rememberPreferences, withReturnPreferences } from './returnPreferences';
 import { DEFAULT_INPUT, type InputAction, type KeyBinding } from '../input/types';
 
 /** User preference controlling when the mobile touch interface is visible. */
@@ -44,7 +46,11 @@ export interface Settings {
   bindings: KeyBinding[];
   audio: { master: number; music: number; sfx: number; muted: boolean };
   theme: 'default' | 'dark' | 'high-contrast' | 'color-blind';
+  /** Scene behind the unchanged playfield. */
+  background: Background;
   animations: boolean;
+  /** Enable the quiet T and square responses together. */
+  pieceMotifs: boolean;
   /** Enable mouse-only input controls. */
   mouseControls: boolean;
   /** Pixels-per-cell sensitivity or 'auto' to derive from layout. */
@@ -73,7 +79,9 @@ export function defaultSettings(): Settings {
     arr: DEFAULT_INPUT.ARR,
     allow180: DEFAULT_INPUT.allow180,
     theme: 'dark',
+    background: defaultBackground,
     animations: animationsDefault,
+    pieceMotifs: true,
     mouseControls: false,
     mouseSensitivityPxPerCell: 'auto',
     touchControlsMode: 'auto',
@@ -94,10 +102,12 @@ export function loadSettings(): Settings {
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
       return defaultSettings();
     }
-    const settings = normalizeSettings(parsed as Record<string, unknown>);
+    const settings = normalizeSettings(withReturnPreferences(parsed as Record<string, unknown>));
     // Persist migrations and repairs so invalid data does not linger in storage.
     if (JSON.stringify(settings) !== JSON.stringify(parsed)) {
       saveSettings(settings);
+    } else {
+      rememberPreferences(settings);
     }
     return settings;
   } catch {
@@ -118,8 +128,11 @@ function normalizeSettings(parsed: Record<string, unknown>): Settings {
     arr: clampNumber(parsed.arr, defaults.arr, ARR_MIN_MS, ARR_MAX_MS),
     allow180: typeof parsed.allow180 === 'boolean' ? parsed.allow180 : defaults.allow180,
     bindings,
+    pieceMotifs:
+      typeof parsed.pieceMotifs === 'boolean' ? parsed.pieceMotifs : defaults.pieceMotifs,
     audio: normalizeAudio(parsed.audio, defaults.audio),
     theme: isOneOf(parsed.theme, THEMES) ? parsed.theme : defaults.theme,
+    background: isOneOf(parsed.background, backgrounds) ? parsed.background : defaults.background,
     animations: typeof parsed.animations === 'boolean' ? parsed.animations : defaults.animations,
     mouseControls:
       typeof parsed.mouseControls === 'boolean' ? parsed.mouseControls : defaults.mouseControls,
@@ -182,18 +195,20 @@ function normalizeMouseSensitivity(value: unknown, fallback: number | 'auto'): n
   return fallback;
 }
 
-/** Persist settings to localStorage, ignoring storage failures. */
-export function saveSettings(s: Settings): void {
+/** Report whether settings will survive a page reload. */
+export function saveSettings(s: Settings): boolean {
   try {
     localStorage.setItem(KEY, JSON.stringify(s));
+    rememberPreferences(s);
+    return true;
   } catch {
-    // Storage may be unavailable (private mode, quota); settings still work in memory.
+    return false;
   }
 }
 
 type Ctx = {
   settings: Settings;
-  setSettings: (patch: Partial<Settings>) => void;
+  setSettings: (patch: Partial<Settings>) => boolean;
 };
 
 const SettingsContext = React.createContext<Ctx | null>(null);
@@ -201,12 +216,13 @@ const SettingsContext = React.createContext<Ctx | null>(null);
 /** Load preferences once and persist each update for future sessions. */
 export function SettingsProvider({ children }: { children: React.ReactNode }): JSX.Element {
   const [settings, setSettingsState] = React.useState<Settings>(() => loadSettings());
+  // Merge successive changes in the same event, even before React commits the next render.
+  const current = React.useRef(settings);
   const setSettings = React.useCallback((patch: Partial<Settings>) => {
-    setSettingsState((prev) => {
-      const next = { ...prev, ...patch } as Settings;
-      saveSettings(next);
-      return next;
-    });
+    const next = { ...current.current, ...patch };
+    current.current = next;
+    setSettingsState(next);
+    return saveSettings(next);
   }, []);
   return (
     <SettingsContext.Provider value={{ settings, setSettings }}>

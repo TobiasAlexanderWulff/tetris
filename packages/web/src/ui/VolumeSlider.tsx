@@ -1,4 +1,5 @@
-import React from 'react';
+import type { CSSProperties } from 'react';
+import { Mark } from './menus/Pages';
 
 /** Props for the labelled volume slider. */
 export interface VolumeSliderProps {
@@ -12,27 +13,32 @@ export interface VolumeSliderProps {
   onChange: (value: number) => void;
 }
 
-/**
- * Labelled range input for a normalized audio volume.
- *
- * Keeps the slider markup and accessible label association consistent across
- * master, music, and SFX volume controls.
- */
-export function VolumeSlider({ id, label, value, onChange }: VolumeSliderProps): JSX.Element {
+/** Keep the accessible range control over a matching segmented, color-coded meter. */
+export function VolumeSlider({ id, label, value, onChange }: VolumeSliderProps) {
+  const pct = Math.round(value * 100);
   return (
-    <div className="setting setting-volume">
-      <label htmlFor={id}>{label}</label>
-      <input
-        id={id}
-        aria-valuetext={Math.round(value * 100) + '%'}
-        type="range"
-        min={0}
-        max={1}
-        step={0.01}
-        value={value}
-        onChange={(event) => onChange(Number(event.target.value))}
-      />
-      <span aria-hidden="true">{Math.round(value * 100)}%</span>
+    <div className="meter" data-track={id} style={{ '--value': pct + '%' } as CSSProperties}>
+      <label htmlFor={id}>
+        <Mark name={id === 'master' ? 'Sound' : id === 'music' ? 'Music' : 'SFX'} />
+        {label}
+      </label>
+      <div className="track">
+        <span aria-hidden="true" />
+        <input
+          type="range"
+          min="0"
+          max="1"
+          step=".01"
+          id={id}
+          aria-valuetext={pct + '%'}
+          value={value}
+          onChange={(event) => onChange(Number(event.target.value))}
+        />
+      </div>
+      <output htmlFor={id} aria-hidden="true">
+        {pct}
+        <small>%</small>
+      </output>
     </div>
   );
 }

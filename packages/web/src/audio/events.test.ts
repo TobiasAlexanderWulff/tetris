@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import type { EngineEvent } from '@tetris/core';
+import { createEngine } from '@tetris/core';
+import { createPresentationHandler } from '../game/Placement';
 import { audioEventHandler, attachAudioToEngine } from './events';
 
 describe('Game sound effects', () => {
@@ -22,34 +23,40 @@ describe('Game sound effects', () => {
     expect(playSfx.mock.calls).toEqual([['hold']]);
   });
 
-  it('keeps the normal clear beneath the stronger four-line accent', () => {
+  it('replaces the normal clear with a single four-line accent', () => {
     const playSfx = vi.fn();
-    const emit = audioEventHandler({ playSfx });
+    const emit = createPresentationHandler(audioEventHandler({ playSfx }), 'O');
+    emit({ type: 'Locked', cause: 'hardDrop' });
     emit({ type: 'LinesCleared', count: 2, rows: [0, 1] });
+    emit({ type: 'PieceSpawned', id: 'I' });
+    emit({ type: 'Locked', cause: 'hardDrop' });
     emit({ type: 'LinesCleared', count: 4, rows: [0, 1, 2, 3], b2b: true, combo: 2 });
-    expect(playSfx.mock.calls).toEqual([['line_clear'], ['line_clear', { gain: 0.4 }], ['tetris']]);
+    emit({ type: 'PieceSpawned', id: 'T' });
+    expect(playSfx.mock.calls).toEqual([['line_clear'], ['tetris']]);
   });
 
-  it('maps the other game events and unsubscribes cleanly', () => {
-    let listener: ((e: EngineEvent) => void) | undefined;
+  it('plays the level accent once before the final game-over sound', () => {
     const playSfx = vi.fn();
-    const off = attachAudioToEngine(
-      {
-        /** Capture the engine subscriber until explicitly disconnected. */
-        subscribe(callback) {
-          listener = callback;
-          return () => {
-            listener = undefined;
-          };
-        },
-      },
-      { playSfx },
-    );
-    listener?.({ type: 'PieceRotated' });
-    listener?.({ type: 'LevelChanged', level: 2 });
-    listener?.({ type: 'GameOver' });
+    const emit = createPresentationHandler(audioEventHandler({ playSfx }), 'T');
+    emit({ type: 'PieceRotated' });
+    emit({ type: 'Locked', cause: 'hardDrop' });
+    emit({ type: 'LevelChanged', level: 2 });
+    emit({ type: 'LinesCleared', count: 1, rows: [21] });
+    expect(playSfx.mock.calls).toEqual([['rotate']]);
+    emit({ type: 'GameOver' });
+    expect(playSfx.mock.calls).toEqual([['rotate'], ['level_up']]);
+  });
+
+  it('allows standalone audio to attach mid-round and disconnect cleanly', () => {
+    const engine = createEngine({}, 613);
+    engine.update(1000 / 60);
+    const playSfx = vi.fn();
+    const off = attachAudioToEngine(engine, { playSfx });
+    engine.enqueueInput({ type: 'RotateCW', at: 0 });
+    engine.update(1000 / 60);
     off();
-    listener?.({ type: 'PieceRotated' });
-    expect(playSfx.mock.calls).toEqual([['rotate'], ['level_up'], ['game_over']]);
+    engine.enqueueInput({ type: 'HardDrop', at: 0 });
+    engine.update(1000 / 60);
+    expect(playSfx.mock.calls).toEqual([['rotate']]);
   });
 });

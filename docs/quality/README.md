@@ -1,4 +1,8 @@
-# Qualitätsprüfung vor v1.0.0
+# Qualitätsprüfung
+
+**[M6 · Technische und gestalterische Abnahme für v2.0.0](Abnahme-v2.0.0.md)** dokumentiert den aktuellen lokalen Prüfstand, den Bildvergleich und die offenen Freigabepunkte.
+
+## Rückblick auf die Prüfung vor v1.0.0
 
 **12. Dezember 2026 · Erste Qualitätsrunde auf `dev`** · [Abnahmeprotokoll](Documentation-plan.md) · [Aktuelle Architektur nach arc42](../architecture/arc42-current.md)
 
@@ -21,7 +25,7 @@ Der [Ausgangsbericht zu 1f317df](Review-1f317df.md) zeigt in 13 Screenshots unte
 
 ## Wiederholbare Prüfung
 
-Im Projektstamm nach der [Installation](../../README.md#quick-start) ausführen. Die erste Zeile ist einmal je Playwright-Browserversion nötig.
+Im Projektstamm nach der [Installation](../../README.md#quick-start) ausführen. Für v2.0.0 gehören beide JSON-Dateien aus [referenzen](../product/referenzen) zur Testumgebung. Die erste Zeile ist einmal je Playwright-Browserversion nötig.
 
 ```bash
 pnpm --filter @tetris/web exec playwright install --only-shell chromium

@@ -53,4 +53,22 @@ describe('SettingsModal audio volumes', () => {
       muted: false,
     });
   });
+  it('stores the two optional motifs together without muting music or effects', () => {
+    const dialog = (
+      <SettingsProvider>
+        <SettingsModal onClose={() => {}} />
+      </SettingsProvider>
+    );
+    const { unmount } = render(dialog);
+    const motifs = screen.getByLabelText('T & O music motifs') as HTMLInputElement;
+    expect(motifs.checked).toBe(true);
+    fireEvent.click(motifs);
+    unmount();
+    render(dialog);
+    expect((screen.getByLabelText('T & O music motifs') as HTMLInputElement).checked).toBe(false);
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!)).toMatchObject({
+      pieceMotifs: false,
+      audio: { music: 0.6, sfx: 0.9, muted: false },
+    });
+  });
 });

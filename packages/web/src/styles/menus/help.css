@@ -1,0 +1,223 @@
+.station .lessons {
+  min-height: 100%;
+  display: grid;
+  align-content: space-evenly;
+}
+.station .lessons article {
+  display: grid;
+  grid-template-columns: 24% 1fr;
+  gap: 6%;
+  align-items: center;
+  padding: 15px 0;
+}
+.station .lessons article + article {
+  border-top: 1px solid var(--wire);
+}
+.station .lessons article h3 {
+  margin: 0 0 7px;
+  color: var(--mint);
+  font-size: clamp(14px, 2.4vw, 18px);
+}
+.station .lessons article + article h3 {
+  color: var(--iris);
+}
+.station .lessons article:last-child h3 {
+  color: var(--gold);
+}
+.station .lesson {
+  width: 100%;
+  image-rendering: pixelated;
+}
+.station .leaf :is(.moves, .hotkeys, .lessons p) {
+  margin: 0;
+}
+.station .leaf :is(.moves dd, .lessons p, .hint) {
+  font:
+    normal 16px/1.45 system-ui,
+    sans-serif;
+  color: #e2daee;
+}
+.station .leaf .hint {
+  font-size: 14px;
+  color: var(--soft);
+  margin: 14px 0 2px;
+}
+.station .leaf .disabled {
+  margin: 0 0 10px;
+  color: var(--gold);
+}
+.station .leaf :is(.moves, .hotkeys) > div {
+  display: grid;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid var(--wire);
+  min-height: 54px;
+  padding: 8px 0;
+  grid-template-columns: 29% 1fr;
+}
+.station .leaf dl dt {
+  font: normal 15px/1.4 var(--pixel);
+  text-transform: uppercase;
+  color: var(--iris);
+}
+.station .leaf dl dd {
+  margin: 0;
+}
+.station .leaf .hotkeys {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 36px;
+}
+.station .leaf .hotkeys > div {
+  grid-template-columns: 1fr auto;
+}
+.station .leaf .hotkeys dd {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 7px;
+  color: var(--soft);
+}
+.station .leaf .hotkeys kbd {
+  font: bold 15px/1.5 var(--mono);
+  color: var(--paper);
+  min-width: 34px;
+  text-align: center;
+  background: #291f49;
+  box-shadow: 0 3px #4f3968;
+  border: 2px solid #886ca2;
+  padding: 1px 7px;
+  overflow-wrap: anywhere;
+}
+.station .leaf .hotkeys .arrow {
+  font-size: 21px;
+  line-height: 1.05;
+}
+.station .values {
+  display: flex;
+  justify-content: space-evenly;
+  text-align: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.station .values div {
+  --stripe: #5fe9f8;
+}
+.station .values div:nth-child(2) {
+  --stripe: #b994ff;
+}
+.station .values div:nth-child(3) {
+  --stripe: #ff99ca;
+}
+.station .values div:nth-child(4) {
+  --stripe: #ffbc64;
+}
+.station .values span {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 2px;
+  height: 26px;
+}
+.station .values i {
+  width: 52px;
+  height: 3px;
+  background: var(--stripe);
+  box-shadow: 0 0 6px var(--stripe);
+}
+.station .values b,
+.station .values strong {
+  display: block;
+  font: normal 14px/1.6 var(--pixel);
+  text-transform: uppercase;
+}
+.station .values strong {
+  font-size: 20px;
+  color: var(--stripe);
+}
+@media (max-width: 680px) {
+  .station .leaf .hotkeys {
+    grid-template-columns: 1fr;
+  }
+  .station .leaf .hotkeys > div {
+    min-height: 43px;
+    padding: 5px 0;
+  }
+  .station .leaf .hotkeys dt,
+  .station .leaf .moves dt {
+    font-size: 13px;
+  }
+  .station .leaf :is(.moves dd, .lessons p) {
+    font-size: 15px;
+  }
+  .station .lessons article {
+    grid-template-columns: 26% 1fr;
+    gap: 5%;
+  }
+  .station .values b {
+    font-size: 11px;
+  }
+  .station .values strong {
+    font-size: 16px;
+  }
+}
+@media (max-width: 460px) {
+  .station .lessons article {
+    padding: 14px 0;
+  }
+  .station .leaf .moves > div {
+    grid-template-columns: 34% 1fr;
+    gap: 13px;
+  }
+  .station .leaf .moves dt {
+    font-size: 12px;
+  }
+  .station .values b {
+    font-size: 10px;
+  }
+  .station .leaf .lessons p {
+    font-size: 14px;
+  }
+  .station .leaf .lessons h3 {
+    font-size: 14px;
+  }
+}
+@media (max-width: 365px) {
+  .station .leaf .lessons h3 {
+    font-size: 12px;
+  }
+  .station .leaf .moves dt {
+    font-size: 11px;
+  }
+  .station .values b {
+    font-size: 9px;
+  }
+}
+@media (max-height: 500px) {
+  .station .leaf .lessons article {
+    grid-template-columns: 20% 1fr;
+    gap: 4%;
+  }
+  .station .leaf .lessons h3 {
+    font-size: 13px;
+    margin: 0 0 2px;
+  }
+  .station .leaf .lessons p {
+    font-size: 14px;
+  }
+  .station .leaf .lessons article {
+    padding: 9px 0;
+  }
+}
+.theme-high-contrast .book :is(.values strong, .leaf .hint, .leaf .moves dd, .leaf .lessons p) {
+  color: white;
+}
+.station .leaf[data-sheet='Mouse'] .moves > div {
+  min-height: 50px;
+}
+.station .leaf[data-sheet='Keys'] .hint {
+  margin-top: 7px;
+  margin-bottom: 0;
+}

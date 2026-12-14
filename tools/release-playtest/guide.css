@@ -1,0 +1,287 @@
+@font-face {
+  font-family: Pixel;
+  src: url(/fonts/Fensterlicht.ttf);
+}
+:root {
+  color-scheme: dark;
+  --dim: #bfb5d0;
+  --paper: #fff1d7;
+  --lav: #dfb3ff;
+  --gold: #ffda8b;
+  --line: #39314f;
+  --bg: #0e0a1a;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--paper);
+  font:
+    16px/1.53 system-ui,
+    sans-serif;
+}
+main {
+  width: min(930px, 92%);
+  margin: 0 auto;
+  padding: clamp(18px, 4vh, 40px) 0;
+}
+header,
+footer,
+nav,
+h3,
+.choice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+header {
+  margin-bottom: 20px;
+  font: clamp(13px, 2.1vw, 18px) Pixel;
+  letter-spacing: 1px;
+  color: var(--lav);
+}
+header strong {
+  font:
+    500 14px ui-monospace,
+    monospace;
+  color: var(--dim);
+}
+.hero {
+  display: flex;
+  position: relative;
+  align-items: center;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 32px 32px 32px 30%;
+  background: #1b102d;
+  outline: 1px solid #553969;
+  gap: 30px;
+}
+.art {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 36%;
+  background-image:
+    linear-gradient(to right, transparent 51%, #1b102d 87%), url(/check/m5-dach.png);
+  background-size:
+    100% 100%,
+    440% auto;
+  background-position: left bottom;
+  image-rendering: pixelated;
+  z-index: -1;
+}
+h1,
+h2,
+h3,
+p,
+figure {
+  margin: 0;
+}
+h1,
+h2 {
+  line-height: 1.13;
+  letter-spacing: -0.7px;
+}
+h1 {
+  font-size: clamp(24px, 3vw, 32px);
+}
+h2 {
+  font-size: 24px;
+}
+p {
+  margin-top: 8px;
+  color: var(--dim);
+}
+figure {
+  text-align: center;
+  flex: none;
+}
+figure img {
+  display: block;
+  width: 135px;
+  height: 135px;
+  image-rendering: pixelated;
+}
+figcaption {
+  font-size: 14px;
+  color: var(--dim);
+  margin-top: 7px;
+}
+a,
+button {
+  touch-action: manipulation;
+  cursor: pointer;
+  color: var(--paper);
+  text-decoration: none;
+  font-weight: 650;
+}
+button,
+input,
+textarea {
+  font: inherit;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 8px 12px;
+  color: var(--paper);
+  background: #1d162f;
+}
+button {
+  min-height: 44px;
+  font-weight: 600;
+}
+.start,
+#copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 13px;
+  min-height: 46px;
+  background: var(--gold);
+  color: #28162a;
+  border: 0;
+  border-bottom: 3px solid #b8754e;
+  margin-top: 18px;
+  border-radius: 4px;
+  padding: 11px 22px;
+}
+.start::before {
+  content: '';
+  border-block: 7px solid transparent;
+  border-left: 10px solid currentColor;
+}
+.start:hover,
+#copy:hover {
+  background: #ffe5b5;
+}
+:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 3px;
+}
+nav {
+  margin: 20px 0 28px;
+  border-bottom: 1px solid var(--line);
+  justify-content: flex-start;
+  gap: 24px;
+}
+nav a,
+.next {
+  padding: 10px 0;
+  min-height: 44px;
+  color: var(--dim);
+  border-bottom: 3px solid transparent;
+}
+nav a[aria-current] {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+.next {
+  display: inline-block;
+  color: var(--gold);
+  margin-top: 18px;
+}
+nav a:hover,
+.next:hover {
+  color: white;
+}
+.page {
+  max-width: 760px;
+  margin: auto;
+}
+ol {
+  list-style: none;
+  padding: 0;
+  counter-reset: n;
+  margin: 24px 0 0;
+}
+li {
+  counter-increment: n;
+  position: relative;
+  padding-left: 52px;
+  margin-top: 20px;
+}
+li::before {
+  content: '0' counter(n);
+  font: 15px Pixel;
+  color: var(--lav);
+  position: absolute;
+  left: 2px;
+  top: 3px;
+}
+li p {
+  margin: 3px 0;
+}
+strong {
+  font-weight: 550;
+  color: var(--paper);
+}
+.track {
+  margin: 22px 0 0;
+  padding-top: 19px;
+  border-top: 1px solid var(--line);
+}
+h3 {
+  font-size: 18px;
+}
+small {
+  color: var(--lav);
+  font-size: 14px;
+}
+audio {
+  width: 100%;
+  margin-top: 12px;
+  display: block;
+}
+.toggle {
+  display: flex;
+  gap: 6px;
+  margin-top: 13px;
+}
+.toggle button {
+  flex: 1;
+}
+button:hover {
+  border-color: var(--lav);
+}
+button[aria-pressed='true'] {
+  color: var(--gold);
+  background: #332135;
+  border-color: var(--gold);
+}
+label {
+  display: block;
+  font-weight: 650;
+  margin-top: 20px;
+  margin-bottom: 8px;
+}
+input,
+textarea {
+  width: 100%;
+  background: #191227;
+}
+textarea {
+  resize: vertical;
+}
+.choice {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.choice .toggle {
+  margin-top: 0;
+  font-size: 14px;
+}
+.choice b {
+  font-weight: 500;
+}
+#status {
+  color: var(--gold);
+}
+footer {
+  border-top: 1px solid var(--line);
+  margin-top: 26px;
+  padding-top: 14px;
+  font-size: 13px;
+  color: var(--dim);
+  flex-wrap: wrap;
+}

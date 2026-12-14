@@ -1,0 +1,105 @@
+.standings {
+  position: absolute;
+  inset: 0;
+  padding: 10% 5% 0;
+  height: 82%;
+  overflow: auto;
+  scrollbar-color: var(--iris) #170d29;
+  scrollbar-width: thin;
+}
+.standings h2 {
+  font-size: calc(0.1 * var(--card));
+}
+.chart-caption {
+  margin-top: calc(0.07 * var(--card));
+  color: var(--gold);
+  font-size: calc(0.048 * var(--card));
+}
+.standings table {
+  width: 100%;
+  margin-top: calc(0.07 * var(--card));
+  border-collapse: collapse;
+  text-align: right;
+  color: var(--paper);
+  background: #0b0a1bba;
+  font-size: calc(0.047 * var(--card));
+}
+.standings th {
+  color: var(--iris);
+  font-size: 0.86em;
+  font-weight: normal;
+}
+.standings :is(td, th) {
+  height: calc(0.102 * var(--card));
+  padding-inline: 0.23em;
+}
+.standings td:first-child {
+  color: var(--iris);
+}
+.standings td:nth-child(2) {
+  font-size: 1.05em;
+}
+.standings tr[aria-current='true'] {
+  background: #4b2743;
+  color: var(--gold);
+  box-shadow: inset 3px 0 var(--gold);
+}
+.standings tr[aria-current='true'] td:first-child {
+  color: var(--gold);
+}
+.result-screen[data-list='true'] .finish-actions {
+  top: auto;
+  bottom: 6%;
+  width: 56%;
+  left: 22%;
+}
+.result-screen[data-list='true'] .finish-actions button {
+  margin: 0;
+}
+.standings p {
+  color: var(--gold);
+  font-size: calc(0.043 * var(--card));
+  margin-top: 5%;
+}
+.theme-high-contrast .standings :is(table, tr) {
+  background: black;
+}
+.theme-high-contrast .standings tr[aria-current='true'] {
+  outline: 2px solid white;
+  outline-offset: -2px;
+}
+@media (max-height: 610px) {
+  .standings {
+    padding-top: 3%;
+    height: calc(100% - 55px);
+  }
+  .standings h2 {
+    font-size: min(6dvh, calc(0.095 * var(--card)));
+  }
+  .standings .chart-caption,
+  .standings table {
+    margin-top: 1.75dvh;
+  }
+  .standings .chart-caption {
+    font-size: min(3.55dvh, calc(0.047 * var(--card)));
+  }
+  .standings table {
+    font-size: min(3.6dvh, calc(0.048 * var(--card)));
+  }
+  .standings :is(td, th) {
+    height: calc((var(--room) - 74px - 0.18 * var(--room)) / 11);
+  }
+  .result-screen[data-list='true'] .finish-actions {
+    bottom: 1.6%;
+    transform: none;
+  }
+  .result-dialog .result-screen[data-list='true'] .finish-actions button {
+    min-height: 44px;
+    font-size: min(5dvh, calc(0.068 * var(--card)));
+    margin: 0;
+  }
+  .standings p {
+    margin: 2px 0 0;
+    font-size: 12px;
+  }
+}

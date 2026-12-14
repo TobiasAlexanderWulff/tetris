@@ -25,13 +25,28 @@ export function useTouchHint(enabled: boolean) {
   return { show: enabled && !seen, acknowledge };
 }
 
-/** A short primer inside the start menu. Full gestures stay available in Help. */
-export function TouchOnboarding(): JSX.Element {
+/** Show one brief, non-blocking gesture legend in the space reserved for the mobile HUD. */
+export function TouchOnboarding() {
   return (
-    <aside className="touch-onboarding" aria-label="touch-onboarding">
-      Tap to rotate. Drag to move.
-      <br />
-      Flick down to drop. Flick up to hold.
+    <aside className="arrival-hint" id="arrival-hint" aria-label="touch-onboarding">
+      <span>
+        <b>Tap</b>Rotate
+      </span>
+      <span>
+        <b>Drag</b>Move
+      </span>
+      <span>
+        <b>
+          Flick <i role="img" aria-label="down" className="down" />
+        </b>
+        Drop
+      </span>
+      <span>
+        <b>
+          Flick <i role="img" aria-label="up" className="up" />
+        </b>
+        Hold
+      </span>
     </aside>
   );
 }

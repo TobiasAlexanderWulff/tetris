@@ -27,6 +27,11 @@ function gameState() {
   return ['hud', 'hold-box', 'next-queue'].map((label) => screen.getByLabelText(label).innerHTML);
 }
 
+/** Expand the keyboard group after selecting the current input page. */
+function keyboard() {
+  fireEvent.click(screen.getByRole('tab', { name: 'Input' }));
+  fireEvent.click(screen.getByText('Keyboard'));
+}
 describe('Game navigation', () => {
   beforeAll(installCanvasContext);
   beforeEach(() => {
@@ -57,13 +62,16 @@ describe('Game navigation', () => {
     press('Enter');
     expect(screen.getByLabelText('start-overlay')).toBeTruthy();
     fireEvent.click(settings);
+    keyboard();
     fireEvent.click(screen.getByLabelText('Rebind Move Left'));
     press('KeyV');
     press('Escape');
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Settings' }));
     fireEvent.click(screen.getByRole('button', { name: 'Help' }));
-    expect(screen.getByText('KeyV')).toBeTruthy();
-    expect(screen.getByText('ArrowUp / KeyX')).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: 'Keys' }));
+    expect(screen.getByLabelText('KeyV').textContent).toBe('V');
+    expect(screen.getByLabelText('ArrowUp')).toBeTruthy();
+    expect(screen.getByLabelText('KeyX')).toBeTruthy();
     press('Escape');
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Help' }));
     expect(screen.getByLabelText('start-overlay')).toBeTruthy();
@@ -76,7 +84,7 @@ describe('Game navigation', () => {
     expect(screen.getByLabelText('board-region').querySelector('svg')).toBeTruthy();
     press('Enter');
     expect(screen.queryByLabelText('touch-onboarding')).toBeNull();
-    expect(screen.getByLabelText('board-region').childElementCount).toBe(1);
+    expect(screen.getByLabelText('board-region').querySelector('svg')).toBeNull();
     fireEvent.click(screen.getByLabelText('Pause game'));
     fireEvent.click(screen.getByLabelText('resume'));
     expect(screen.queryByLabelText('touch-onboarding')).toBeNull();
@@ -111,11 +119,11 @@ describe('Game navigation', () => {
     expect(screen.getAllByRole('dialog')).toHaveLength(1);
     expect(screen.queryByLabelText('restart')).toBeNull();
     expect(screen.queryByLabelText('open-help')).toBeNull();
-    expect(document.activeElement).toBe(screen.getByLabelText('Rebind Move Left'));
+    expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'Sound' }));
     press('Tab', { shiftKey: true });
     expect(document.activeElement).toBe(screen.getByLabelText('close-settings'));
     press('Tab');
-    expect(document.activeElement).toBe(screen.getByLabelText('Rebind Move Left'));
+    expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'Sound' }));
     press('Tab', { shiftKey: true });
     fireEvent.click(document.activeElement!);
     expect(document.activeElement).toBe(screen.getByLabelText('open-settings'));
@@ -170,11 +178,12 @@ describe('Game navigation', () => {
     }
     const result = await screen.findByLabelText('game-over');
     expect(result.contains(document.activeElement)).toBe(true);
+    fireEvent.click(screen.getByText('Highscores'));
     press('Escape');
-    expect(screen.getByLabelText('game-over')).toBe(result);
+    expect(document.activeElement).toBe(screen.getByText('Highscores'));
     const record = screen.getByLabelText('hud').textContent?.match(/Best(\d+)/)?.[1];
     expect(Number(record)).toBeGreaterThan(0);
-    fireEvent.click(screen.getByLabelText('restart'));
+    fireEvent.click(screen.getByText('Play Again'));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(document.activeElement).toBe(screen.getByLabelText('Tetris board'));
     const hud = screen.getByLabelText('hud');
@@ -207,6 +216,7 @@ describe('Game navigation', () => {
   it('closes only the current level and ignores held Escape', () => {
     pause();
     fireEvent.click(screen.getByLabelText('open-settings'));
+    fireEvent.click(screen.getByRole('tab', { name: 'Scores' }));
     fireEvent.click(screen.getByLabelText('import-highscores'));
     press('Escape');
     expect(document.activeElement).toBe(screen.getByLabelText('import-highscores'));
@@ -221,6 +231,7 @@ describe('Game navigation', () => {
   it('ends a rebind before closing settings and never consumes Escape after Close', () => {
     pause();
     fireEvent.click(screen.getByLabelText('open-settings'));
+    keyboard();
     const before = localStorage.getItem('tetris:settings:v1');
     const action = screen.getByLabelText('Rebind Move Left');
     fireEvent.click(action);
@@ -237,6 +248,7 @@ describe('Game navigation', () => {
   it('still accepts a modifier pressed and released on its own', () => {
     pause();
     fireEvent.click(screen.getByLabelText('open-settings'));
+    keyboard();
     fireEvent.click(screen.getByLabelText('Rebind Hold'));
     press('ShiftRight', { key: 'Shift' });
     expect(screen.getByText('ShiftRight')).toBeTruthy();
@@ -246,6 +258,7 @@ describe('Game navigation', () => {
   it('only reassigns the last active action and releases Tab for navigation', () => {
     pause();
     fireEvent.click(screen.getByLabelText('open-settings'));
+    keyboard();
     const left = screen.getByLabelText('Rebind Move Left');
     const right = screen.getByLabelText('Rebind Move Right');
     fireEvent.click(left);
@@ -256,6 +269,10 @@ describe('Game navigation', () => {
     expect(screen.getByText('KeyV')).toBeTruthy();
     fireEvent.click(left);
     fireEvent.keyDown(left, { code: 'ShiftLeft', key: 'Shift', shiftKey: true });
+    fireEvent.keyDown(left, { code: 'Tab', key: 'Tab', shiftKey: true });
+    expect(left.getAttribute('aria-pressed')).toBe('false');
+    fireEvent.blur(left);
+    screen.getByRole('tab', { name: 'Input' }).focus();
     press('Tab', { shiftKey: true });
     fireEvent.keyUp(document.activeElement!, { code: 'ShiftLeft', key: 'Shift' });
     expect(document.activeElement).toBe(screen.getByLabelText('close-settings'));

@@ -1,5 +1,4 @@
 import { useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
-import '../styles/dialogs.css';
 
 /** A native modal isolates background controls. The focused layer alone owns Escape and Tab. */
 export function DialogLayer({
@@ -67,12 +66,15 @@ export function DialogLayer({
 /** Only include enabled controls in the current dialog, excluding nested modal content. */
 function tabStops(dialog: HTMLDialogElement): HTMLElement[] {
   return Array.from(
-    dialog.querySelectorAll<HTMLElement>('button, input, select, textarea, a[href], [tabindex]'),
+    dialog.querySelectorAll<HTMLElement>(
+      'button, input, select, textarea, summary, a[href], [tabindex]',
+    ),
   ).filter(
     (element) =>
       element.tabIndex >= 0 &&
       !element.matches(':disabled, [type="hidden"]') &&
       !element.closest('[hidden], [inert]') &&
+      (element.tagName === 'SUMMARY' || !element.closest('details:not([open])')) &&
       element.closest('dialog') === dialog,
   );
 }

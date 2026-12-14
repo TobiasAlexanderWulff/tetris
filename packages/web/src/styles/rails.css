@@ -1,0 +1,229 @@
+/* Layout unit is one visible block, matching the test board across display sizes. */
+.game-layout {
+  --reward: #ffe294;
+  --u: min(var(--cell), calc(var(--rail) / 5.2));
+  --type: clamp(14px, calc(var(--u) * 0.83), 48px);
+  --bracket: clamp(7px, calc(var(--u) * 0.33), 18px);
+  --stroke: 2px;
+  --stroke: clamp(2px, round(nearest, calc(var(--u) * 0.085), 1px), 5px);
+  --notch: linear-gradient(var(--prong), var(--prong));
+  --corners:
+    var(--notch) top left, var(--notch) top right, var(--notch) bottom left,
+    var(--notch) bottom right, var(--notch) top left, var(--notch) top right,
+    var(--notch) bottom left, var(--notch) bottom right;
+  --legs: var(--bracket) var(--stroke);
+  --arms: var(--stroke) var(--bracket);
+}
+.game-layout :is(.game-layout__left-rail, .game-layout__right-rail) {
+  padding-block: calc(var(--u) * 0.84) calc(var(--u) * 0.22);
+  gap: calc(var(--u) * 1.06);
+  background: transparent;
+  box-shadow: none;
+  position: relative;
+}
+.game-layout .game-layout__right-rail {
+  padding-right: calc(var(--u) * 1.2);
+}
+.game-layout
+  :is(
+    .game-label,
+    :where(.hud-panel) strong,
+    .game-layout__pause-button,
+    :where(.game-layout__pause-button) kbd,
+    .game-rewards
+  ) {
+  font: normal var(--type) / 1.12 var(--pixel);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--iris);
+  text-shadow:
+    0 2px var(--shadow),
+    0 0 9px #da95ff12;
+  font-synthesis: none;
+}
+.game-layout .hud-panel {
+  row-gap: calc(var(--u) * 0.67);
+  column-gap: calc(var(--u) * 0.62);
+}
+.game-layout .hud-panel strong {
+  font-size: calc(var(--u) * 0.84);
+  margin-top: calc(var(--u) * 0.2);
+  color: var(--paper);
+  text-shadow:
+    0 3px var(--shadow),
+    0 0 12px #ffcd7b12;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.game-layout .hud-panel strong:before {
+  content: attr(data-pad);
+}
+.game-layout .hud-score strong {
+  font-size: calc(var(--u) * 1.04);
+  margin-top: calc(var(--u) * 0.18);
+}
+.game-layout .hud-score strong[data-long='true'] {
+  font-size: calc(var(--u) * 0.75);
+}
+.game-layout .hud-score strong:is([data-digits='9'], [data-digits='10']) {
+  font-size: calc(var(--u) * 0.61);
+}
+.game-layout .hud-panel > div:not(.hud-score) .game-label {
+  font-size: min(calc(var(--u) * 0.535), calc(var(--type) * 0.74));
+  white-space: nowrap;
+}
+.game-layout .hud-panel > div:not(.hud-score, .hud-best) strong {
+  padding-left: 0.21em;
+}
+.game-layout
+  .hud-panel
+  > div:not(.hud-score, .hud-best)
+  strong:is([data-digits='4'], [data-digits='5']) {
+  font-size: calc(var(--u) * 0.53);
+}
+.game-layout .hud-best {
+  gap: calc(var(--u) * 0.24);
+  margin-top: calc(var(--u) * -0.24);
+}
+.game-layout .hud-best :is(.game-label, strong) {
+  font-size: calc(var(--u) * 0.47) !important;
+  color: var(--reward);
+  margin: 0;
+}
+.game-layout .hud-best svg {
+  display: none;
+}
+.game-layout .game-layout__hold {
+  border: none;
+  padding-top: 0;
+  width: 92%;
+}
+.game-layout :is(.hold-box, .next-queue) {
+  gap: calc(var(--u) * 0.32);
+}
+.game-layout .hold-lock {
+  font-size: 0;
+  gap: 0;
+  color: var(--prong);
+}
+.game-layout .hold-lock svg {
+  display: none;
+}
+.game-layout .hold-lock:after {
+  content: '';
+  width: calc(var(--type) * 0.75);
+  height: var(--type);
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 12'%3E%3Cpath fill-rule='evenodd' d='M0 5H1V2H2V1H3V0H7V1H8V2H9V5H10V12H0ZM2 5H8V2H7V1H3V2H2ZM4 7V10H6V7Z'/%3E%3C/svg%3E")
+    center/contain no-repeat;
+}
+.game-layout :is(.hold-slot, .next-pieces > svg:first-child) {
+  height: calc(var(--u) * 2.46);
+  background: var(--corners);
+  background-repeat: no-repeat;
+  background-size:
+    var(--legs), var(--legs), var(--legs), var(--legs), var(--arms), var(--arms), var(--arms),
+    var(--arms);
+  border: none;
+  border-radius: 0;
+}
+.game-layout .hold-slot svg {
+  width: 75%;
+  height: 100%;
+}
+.game-layout :is(.hold-slot, .next-pieces) svg {
+  shape-rendering: crispEdges;
+  filter: drop-shadow(0 1px 0 #070517) drop-shadow(0 0 4px #b88aff26);
+}
+
+.game-layout .next-pieces > svg:first-child {
+  height: calc(var(--u) * 2.27);
+  padding: 0 10%;
+}
+.game-layout .next-pieces > svg:not(:first-child) {
+  width: 67%;
+  height: auto;
+}
+.game-layout .next-pieces {
+  gap: calc(var(--u) * 0.46);
+}
+.game-layout .game-layout__pause-button {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  font-size: calc(var(--u) * 0.555);
+  padding: 0;
+  min-height: max(44px, calc(var(--u) * 1.22));
+  gap: calc(var(--u) * 0.31);
+  justify-content: flex-end;
+}
+.game-layout .game-layout__pause-button svg {
+  display: none;
+}
+.game-layout .game-layout__pause-button:before {
+  content: '';
+  box-sizing: border-box;
+  width: 0.76em;
+  flex: none;
+  height: 0.77em;
+  border-inline: 0.26em solid var(--paper);
+  margin-right: 0.03em;
+}
+.game-layout .game-layout__pause-button kbd {
+  background: transparent;
+  border: 2px solid currentColor;
+  border-radius: 3px;
+  padding: 0.13em 0.16em 0.18em;
+  color: var(--paper);
+  font-size: 0.77em;
+}
+.game-layout .game-layout__pause-button:hover:enabled {
+  color: var(--paper);
+  background: #d093fa12;
+}
+.game-layout .game-rewards {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: var(--reward);
+  gap: 0.6em;
+}
+.game-layout .game-rewards {
+  font-size: clamp(11px, calc(var(--u) * 0.44), 26px);
+  text-align: center;
+  line-height: 1.28;
+}
+
+@media (max-aspect-ratio: 17/10), (max-height: 480px) and (max-aspect-ratio: 19/10) {
+  .game-layout :is(.game-layout__left-rail, .game-layout__right-rail)::before {
+    content: '';
+    position: absolute;
+    inset: -50dvh calc(-0.5 * var(--gutter));
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      #0e0a1edb 7%,
+      #0e0a1eed 85%,
+      transparent 100%
+    );
+    z-index: -1;
+  }
+}
+.theme-high-contrast .game-layout :is(.game-label, strong, button, .game-rewards) {
+  text-shadow: none;
+}
+.theme-high-contrast .game-layout :is(.game-layout__left-rail, .game-layout__right-rail)::before {
+  background: black;
+}
+
+.game-layout .hud-panel > div:not(.hud-score, .hud-best) .game-label {
+  transform: scaleY(1.09);
+  transform-origin: left bottom;
+}
+.game-layout .hud-panel > div:not(.hud-score, .hud-best) strong[data-digits='3'] {
+  font-size: calc(var(--u) * 0.755);
+  padding-left: 0;
+}
+.game-layout .hud-panel .hud-best strong[data-long='true'] {
+  font-size: max(10px, calc(var(--u) * 0.4)) !important;
+}

@@ -1,44 +1,38 @@
 /* @vitest-environment jsdom */
-import { describe, it, expect } from 'vitest';
-import React from 'react';
-import { render, screen, within } from '@testing-library/react';
+import { afterEach, describe, it, expect, vi } from 'vitest';
+import { cleanup, render, screen, fireEvent } from '@testing-library/react';
 import { SettingsProvider } from '../state/settings';
 import { HelpModal } from './HelpModal';
 
 describe('HelpModal', () => {
-  it('renders controls and can close', () => {
-    const onClose = () => {};
+  afterEach(cleanup);
+  it('starts on illustrated basics and cycles keyboard focus across the guide', () => {
+    const onClose = vi.fn();
     render(
       <SettingsProvider>
         <HelpModal onClose={onClose} />
       </SettingsProvider>,
     );
-    expect(screen.getByLabelText('help')).toBeTruthy();
-    expect(screen.getByText('Controls')).toBeTruthy();
-    expect(screen.getByText('Touch Controls')).toBeTruthy();
-    expect(screen.getByText(/drag horizontally/i)).toBeTruthy();
-    expect(screen.getByText(/tap the left board half for ccw/i)).toBeTruthy();
-    expect(screen.getByText(/drag down slowly and hold/i)).toBeTruthy();
-    expect(screen.getByText(/^flick down quickly$/i)).toBeTruthy();
-    expect(screen.getByText(/^flick up quickly$/i)).toBeTruthy();
-    expect(screen.queryByText(/optional 180/i)).toBeNull();
-    expect(screen.queryByText(/tap drop/i)).toBeNull();
-    expect(screen.queryByText(/tap hold/i)).toBeNull();
-    expect(screen.getByText('Scoring Basics')).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'Basics' }));
+    expect(screen.getByRole('tabpanel').querySelectorAll('svg')).toHaveLength(3);
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowLeft' });
+    expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'Points' }));
+    expect(screen.getByText('Back to back')).toBeTruthy();
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledOnce();
   });
-
-  it('constrains height and scrolls content', () => {
-    const onClose = () => {};
-    const { container } = render(
+  it('keeps the two directional rotations and flicks explicit', () => {
+    render(
       <SettingsProvider>
-        <HelpModal onClose={onClose} />
+        <HelpModal onClose={vi.fn()} />
       </SettingsProvider>,
     );
-    const content = within(container).getByLabelText('help-content') as HTMLElement;
-    expect(content).toBeTruthy();
-    expect(content.style.overflowY === 'auto' || content.style.overflowY === 'scroll').toBe(true);
-    const panel = within(container).getByLabelText('help').firstElementChild as HTMLElement;
-    expect(['0', '0px']).toContain(panel.style.minWidth);
-    expect(panel.style.boxSizing).toBe('border-box');
+    fireEvent.click(screen.getByRole('tab', { name: 'Touch' }));
+    expect(screen.getByText(/Drag left or right/)).toBeTruthy();
+    expect(screen.getByText(/left half to turn left, the right half to turn right/)).toBeTruthy();
+    expect(screen.getByText(/Drag down slowly and hold/)).toBeTruthy();
+    expect(screen.getByText('Flick down quickly.')).toBeTruthy();
+    expect(screen.getByText('Flick up quickly.')).toBeTruthy();
+    expect(screen.queryByText(/tap drop|tap hold/i)).toBeNull();
   });
 });

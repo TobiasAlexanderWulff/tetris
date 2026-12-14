@@ -1,0 +1,183 @@
+@media (max-aspect-ratio: 9/10), (max-width: 559px) and (min-height: 460px) {
+  .intermission.result-dialog {
+    --card: min(calc(100vw - 48px), max(248px, calc(0.477 * var(--room))), 520px);
+  }
+}
+@media (max-height: 610px), (max-width: 344px) {
+  .result-screen .finish-actions {
+    width: 85%;
+    left: 7.5%;
+    top: min(50%, calc(79% - 135px));
+  }
+  .result-screen .finish-actions button {
+    min-height: 44px;
+    margin: 0;
+  }
+  .last-city {
+    height: min(22%, calc(100% - min(50%, calc(79% - 135px)) - 132px));
+  }
+  .final-stats {
+    height: min(49%, calc(79% - 135px));
+  }
+}
+@media (max-height: 480px) {
+  .intermission.result-dialog {
+    --card: min(calc(100vw - 36px), max(240px, calc(0.6 * var(--room))));
+  }
+  .final-stats {
+    height: calc(100% - 178px);
+  }
+  .result-screen .finish-actions {
+    top: calc(100% - 178px);
+  }
+  .last-city {
+    height: 46px;
+  }
+  .final-stats .trial-note {
+    top: 0;
+    transform: translateY(-42%);
+    background: var(--shadow);
+    width: auto;
+    left: 50%;
+    padding: 2px 6px;
+    translate: -50% 0;
+  }
+  .final-stats h2 {
+    top: 8%;
+    font-size: min(calc(0.13 * var(--card)), 7dvh);
+  }
+  .final-stats .tally {
+    top: 33%;
+    font-size: min(4dvh, 15px);
+  }
+  .tally strong {
+    padding-top: 1dvh;
+    font-size: min(8dvh, calc(1.03 * var(--card) / var(--digits)));
+  }
+  .final-stats dl {
+    top: 64%;
+    font-size: min(3.42dvh, 13px);
+  }
+  .final-stats dl dd,
+  .final-stats dl > div:last-child dd {
+    margin-top: 0.7dvh;
+    font-size: min(4.5dvh, calc(0.34 * var(--card) / var(--digits)));
+  }
+  .placing,
+  .placing:has(.new-best, .save-error) {
+    top: 88%;
+    font-size: min(3.9dvh, 14px);
+  }
+  .standings .chart-caption,
+  .standings table {
+    margin-top: 4%;
+  }
+  .result-screen[data-list='true'] .finish-actions {
+    bottom: 2.5%;
+  }
+}
+@media (max-height: 365px) {
+  .result-screen .finish-actions {
+    top: calc(100% - 151px);
+  }
+  .final-stats {
+    height: calc(100% - 151px);
+  }
+  .last-city {
+    height: 19px;
+  }
+  .last-city canvas {
+    height: 120%;
+  }
+}
+@media (max-height: 300px) {
+  .intermission.result-dialog {
+    overflow-y: auto;
+  }
+  .result-screen {
+    height: 270px;
+  }
+}
+/* The short landscape layout leaves room for both the windows and full finger targets. */
+@media (max-height: 520px) and (min-width: 440px) {
+  .intermission.result-dialog {
+    --card: min(calc(100vw - 52px), 1.52 * var(--room), 650px);
+  }
+  .result-screen:not([data-list='true']) {
+    --half: calc(0.51 * var(--card));
+    background-size:
+      5% 100%,
+      100% 10%,
+      100% 100%;
+  }
+  .final-stats {
+    height: 68%;
+    width: 51%;
+    left: 0;
+    top: 3%;
+  }
+  .final-stats .trial-note {
+    top: 0;
+    left: 50%;
+    width: auto;
+    translate: -50% 0;
+    transform: none;
+    font-size: max(10px, calc(0.05 * var(--half)));
+    padding: 0;
+    background: transparent;
+  }
+  .final-stats h2 {
+    top: 12%;
+    font-size: calc(0.119 * var(--half));
+  }
+  .final-stats .tally {
+    top: 35%;
+    font-size: calc(0.059 * var(--half));
+  }
+  .final-stats .tally strong {
+    padding-top: calc(0.035 * var(--half));
+    font-size: min(calc(0.145 * var(--half)), calc(1 * var(--half) / var(--digits)));
+  }
+  .final-stats dl {
+    top: 65%;
+    font-size: calc(0.053 * var(--half));
+  }
+  .final-stats dl dd,
+  .final-stats dl > div:last-child dd {
+    font-size: min(calc(0.075 * var(--half)), calc(0.36 * var(--half) / var(--digits)));
+    margin-top: calc(0.023 * var(--half));
+  }
+  .placing,
+  .placing:has(.new-best, .save-error) {
+    top: 90%;
+    font-size: calc(0.055 * var(--half));
+  }
+  .result-screen:not([data-list='true']) .finish-actions {
+    width: 42%;
+    left: 54%;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  .result-dialog .finish-actions button {
+    min-height: max(44px, calc(0.14 * var(--room)));
+    font-size: calc(0.033 * var(--card));
+  }
+  .result-dialog .finish-actions button:first-child {
+    font-size: calc(0.042 * var(--card));
+    min-height: max(47px, calc(0.16 * var(--room)));
+    margin-bottom: calc(0.035 * var(--room));
+  }
+  .result-screen .last-city {
+    height: 24%;
+    width: 51%;
+    mask-image: linear-gradient(90deg, black 91%, transparent);
+  }
+  .result-screen .last-city canvas {
+    height: 116%;
+  }
+  .result-screen[data-list='true'] {
+    --card: min(calc(100vw - 52px), 1.05 * var(--room));
+    width: var(--card);
+    margin: auto;
+  }
+}

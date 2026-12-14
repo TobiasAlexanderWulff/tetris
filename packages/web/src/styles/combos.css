@@ -1,0 +1,76 @@
+/* Lamps share the stepped frame's rim, leaving its padded touch area clear. */
+.combo-lights {
+  position: absolute;
+  pointer-events: none;
+  inset: auto calc(0px - var(--rim)) 3%;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: calc(var(--unit) * 2);
+}
+.combo-lights i {
+  display: flex;
+  justify-content: space-between;
+  height: calc(0.57 * var(--cell));
+  color: #ffb857;
+}
+.combo-lights i:last-child {
+  color: #ffeb9c;
+}
+.combo-lights i::before,
+.combo-lights i::after {
+  content: '';
+  width: calc(var(--unit) * 2.5);
+  background: currentColor;
+  box-shadow:
+    0 0 0 1px #813a59,
+    0 0 7px #ff8c43e0,
+    0 0 16px #fa713696,
+    inset 0 2px #fff3cc;
+}
+.game-rewards .combo-count {
+  color: var(--iris);
+  white-space: nowrap;
+}
+.game-rewards .combo-count strong {
+  font: inherit;
+  font-size: 1.42em;
+  color: var(--paper);
+  text-shadow:
+    0 2px var(--shadow),
+    0 0 9px #ff922b88;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .combo-lights[data-motion='true'] i {
+    animation: lamp-on 0.31s ease-out both;
+  }
+}
+@keyframes lamp-on {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  35% {
+    opacity: 1;
+    color: #fffbdf;
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.theme-high-contrast .combo-lights i::before,
+.theme-high-contrast .combo-lights i::after {
+  background: white;
+  box-shadow: 0 0 0 1px black;
+}
+.theme-high-contrast .game-rewards .combo-count strong {
+  text-shadow: none;
+}
+@media (max-aspect-ratio: 9/10), (max-width: 559px) and (min-height: 460px), (max-height: 420px) {
+  .game-rewards .combo-count strong {
+    font-size: 1.1em;
+  }
+  .game-layout .game-rewards:has(.combo-count) {
+    gap: 4px 10px;
+  }
+}

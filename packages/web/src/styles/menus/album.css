@@ -1,0 +1,299 @@
+/* A live sample and three postcards share the frame and keyboard hints of the settings book. */
+.station .book.folio {
+  --gutter: clamp(12px, 3vw, 32px);
+  grid-template-rows: clamp(44px, 9dvh, 62px) minmax(0, 1fr) clamp(103px, 19dvh, 132px) auto;
+  grid-template-columns: minmax(0, 1fr);
+}
+.folio .caption {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 0 var(--gutter);
+  color: var(--gold);
+}
+.folio .caption svg {
+  width: 26px;
+}
+.folio .caption h2 {
+  font: normal clamp(18px, 4.3vw, 26px) / 1 var(--pixel);
+  letter-spacing: 1px;
+  margin: 0;
+  color: var(--paper);
+  text-shadow: 0 3px #714c86;
+  text-transform: uppercase;
+}
+.folio .count {
+  white-space: nowrap;
+  font: normal 16px/1 var(--pixel);
+}
+.folio .count b {
+  font-weight: normal;
+  color: var(--soft);
+}
+.folio .landscape {
+  position: relative;
+  margin: 0 var(--gutter);
+  overflow: hidden;
+  background: #08051a;
+  touch-action: pan-y;
+  box-shadow:
+    0 0 0 2px var(--wire),
+    0 0 0 5px #090719;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+}
+.folio .landscape p {
+  margin: 0;
+  padding: 12px 6%;
+  text-align: center;
+  text-wrap: balance;
+}
+.folio .landscape [role='status'] {
+  position: absolute;
+  background: var(--base);
+  bottom: 0;
+  color: var(--gold);
+  width: 100%;
+  font-size: 14px;
+}
+.folio canvas {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  display: block;
+  image-rendering: pixelated;
+  object-fit: cover;
+}
+.folio .landscape canvas {
+  position: absolute;
+  object-fit: contain;
+}
+.folio .places {
+  padding: 16px var(--gutter) 13px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.station .folio .places button {
+  display: grid;
+  min-height: 0;
+  min-width: 0;
+  position: relative;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) 31px;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  padding: 2px;
+  box-shadow: 0 0 0 2px var(--wire);
+  background: #211635;
+  border: 0;
+  border-radius: 0;
+  color: #d4beeb;
+  font: normal clamp(11px, 2.1vw, 15px) / 1 var(--pixel);
+  text-transform: uppercase;
+}
+.folio .places button span {
+  align-self: center;
+  justify-self: center;
+}
+.station .folio .places button:hover {
+  box-shadow: 0 0 0 2px var(--iris);
+  color: var(--paper);
+}
+.station .folio .places button[aria-checked='true'] {
+  color: #251333;
+  background: var(--gold);
+  box-shadow:
+    0 0 0 2px var(--gold),
+    0 0 19px #ffa04e33;
+  outline: 0;
+}
+.station .folio .places button:focus-visible {
+  outline: 2px solid var(--paper);
+  outline-offset: 4px;
+}
+.folio .tick {
+  width: 22px;
+  height: 20px;
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  background: #100b28;
+  box-shadow: 0 0 0 1px #684a89;
+}
+.folio .tick::after {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  background: var(--mint);
+  clip-path: polygon(
+    0 33%,
+    21% 33%,
+    21% 50%,
+    35% 50%,
+    35% 66%,
+    50% 66%,
+    50% 50%,
+    64% 50%,
+    64% 33%,
+    79% 33%,
+    79% 16%,
+    100% 16%,
+    100% 50%,
+    86% 50%,
+    86% 66%,
+    71% 66%,
+    71% 82%,
+    57% 82%,
+    57% 100%,
+    28% 100%,
+    28% 82%,
+    14% 82%,
+    14% 66%,
+    0 66%
+  );
+}
+.station .folio footer button.apply {
+  color: var(--gold);
+}
+.folio .apply kbd {
+  color: inherit;
+  border-color: #946a3b;
+  box-shadow: 0 2px #6c492e;
+}
+.folio .apply:hover,
+.folio .apply:focus-visible {
+  background: var(--key);
+}
+.theme-high-contrast .folio .landscape {
+  background: #000;
+}
+.theme-high-contrast .folio .places button span {
+  grid-row: 1/-1;
+}
+.theme-high-contrast .station .folio .places button[aria-checked='true'] {
+  background: white !important;
+  color: black !important;
+}
+@media (max-width: 560px) and (min-height: 461px) {
+  .station .book.folio {
+    --gutter: 14px;
+    grid-template-rows: clamp(50px, 9dvh, 72px) min(51vw - 33px, 36dvh) minmax(0, 1fr) auto;
+  }
+  .folio .caption {
+    gap: 9px;
+  }
+  .folio .caption svg {
+    width: 20px;
+  }
+  .folio .count {
+    font-size: 12px;
+  }
+  .folio .places {
+    grid-template-columns: 1fr;
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+    gap: 15px;
+    padding-block: 21px;
+  }
+  .station .folio .places button {
+    grid-template-columns: 35% minmax(0, 1fr) 28px;
+    grid-template-rows: minmax(0, 1fr);
+    font-size: clamp(11px, 3.55vw, 16px);
+  }
+  .folio .tick {
+    top: calc(50% - 10px);
+  }
+  .folio .places button span {
+    grid-column: 2;
+  }
+  .theme-high-contrast .folio .places button span {
+    grid-column: 1/-1;
+  }
+  .folio .landscape p {
+    font-size: 14px;
+    padding: 4px;
+  }
+}
+@media (max-height: 460px) {
+  .station .book.folio {
+    --gutter: 15px;
+    grid-template-columns: minmax(0, 1.8fr) minmax(161px, 1fr);
+    grid-template-rows: 44px minmax(0, 1fr) auto;
+  }
+  .folio .caption,
+  .folio footer {
+    grid-column: 1/-1;
+  }
+  .folio .caption h2 {
+    font-size: 18px;
+  }
+  .folio .caption svg {
+    width: 19px;
+  }
+  .folio .places {
+    grid-template-columns: 1fr;
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+    padding: 0 14px 0 0;
+    gap: 12px;
+  }
+  .station .folio .places button {
+    grid-template-columns: 31% minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    font-size: clamp(10px, 1.94vw, 14px);
+  }
+  .folio .places button span {
+    grid-column: 2;
+  }
+  .theme-high-contrast .folio .places button span {
+    grid-column: 1/-1;
+  }
+  .folio .tick {
+    left: auto;
+    top: 2px;
+    right: 2px;
+    transform: scale(0.68);
+    transform-origin: 100% 0;
+  }
+  .station .book.folio footer {
+    margin-top: 10px;
+  }
+  .folio .landscape p {
+    font-size: 14px;
+    padding: 4px;
+  }
+}
+.theme-high-contrast .folio .caption h2 {
+  text-shadow: none;
+}
+.theme-high-contrast .folio .apply kbd {
+  border-color: white;
+  box-shadow: none;
+}
+
+@media (max-width: 355px) {
+  .folio .caption h2 {
+    font-size: 16px;
+    letter-spacing: 0;
+  }
+  .folio .caption {
+    gap: 7px;
+  }
+  .folio .count {
+    font-size: 11px;
+  }
+}
+@media (max-height: 460px) and (max-width: 465px) {
+  .station .book.folio {
+    grid-template-columns: minmax(0, 1.3fr) minmax(120px, 1fr);
+  }
+  .station .folio .places button {
+    grid-template-columns: 1fr;
+  }
+  .folio .places canvas {
+    display: none;
+  }
+  .folio .places button span {
+    grid-column: 1;
+  }
+}

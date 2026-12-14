@@ -45,6 +45,12 @@ jobs:
         run: pnpm test
       - name: Production build
         run: pnpm run build
+      - name: Record web build checksum
+        working-directory: packages/web/dist
+        shell: bash
+        run: |
+          digest=$(find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum)
+          printf 'Web build for `%s` · SHA-256 `%s`\n' "$GITHUB_SHA" "${digest%% *}" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Install Chromium for Playwright
         run: pnpm --filter @tetris/web exec playwright install --with-deps --only-shell chromium
       - name: Browser tests against production build

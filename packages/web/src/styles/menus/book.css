@@ -1,0 +1,408 @@
+/* One opaque surface keeps the current game hidden in every tab. */
+dialog.station {
+  --unit: 2px;
+  --rim: 7px;
+  --frame: 4px;
+  --gold: #ffd476;
+  --mint: #71edd5;
+  --soft: #beb0d7;
+  --base: #110e29;
+  --bottom: #0b0a1e;
+  --key: #251b45;
+  --wire: #443064;
+  --inset: clamp(16px, 4.7vw, 37px);
+  --print: normal clamp(13px, 1.9vw, 17px) / 1.35 var(--pixel);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  width: min(704px, calc(100vw - 54px));
+  height: min(612px, calc(100dvh - 60px));
+  max-width: none;
+  max-height: none;
+  overflow: visible;
+  background: var(--base);
+  color: var(--paper);
+  font:
+    normal 16px/1.45 system-ui,
+    sans-serif;
+  box-shadow: 0 12px 80px #040118dc;
+}
+.station::backdrop {
+  background: #0804174d;
+}
+.book,
+.station .book * {
+  box-sizing: border-box;
+}
+.station .book {
+  display: grid;
+  position: relative;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  background: linear-gradient(180deg, var(--base) 45%, var(--bottom));
+  height: 100%;
+}
+.station .book > header {
+  height: clamp(70px, 15dvh, 112px);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.book > header canvas {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  z-index: -1;
+  inset: 0;
+}
+.station .book > header h2 {
+  position: absolute;
+  left: var(--inset);
+  top: 45%;
+  transform: translateY(-50%) scaleY(1.09);
+  margin: 0;
+  padding: 0;
+  font: normal clamp(31px, 6.5vw, 47px) / 1 var(--pixel);
+  letter-spacing: 0.012em;
+  -webkit-text-stroke: 0.031em;
+  color: #fff4d5;
+  text-shadow:
+    0 0.065em #e4a4b9,
+    0 0.13em #703d9f,
+    0 0.2em #301940,
+    0 0 0.45em #fa95bc32;
+}
+.station :is(button, input, select) {
+  touch-action: manipulation;
+}
+.station button {
+  color: inherit;
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  font: inherit;
+}
+.station button:disabled {
+  opacity: 0.52;
+  cursor: default;
+}
+.station .book :is(button, select, input, [tabindex]):focus-visible {
+  outline: 2px solid var(--paper);
+  outline-offset: 1px;
+}
+.station [role='tablist'] {
+  display: flex;
+  padding-inline: 12px;
+  background: #1a1334;
+  border-bottom: 2px solid var(--wire);
+  position: relative;
+}
+.station [role='tablist'] button {
+  position: relative;
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  font: normal clamp(12px, 1.85vw, 15px) / 1 var(--pixel);
+  height: 57px;
+  padding: 0;
+  color: #bfaadc;
+}
+.station [role='tablist'] button svg {
+  width: 20px;
+  height: 20px;
+}
+.station [role='tablist'] button[aria-selected='true'] {
+  color: var(--gold);
+  background: linear-gradient(transparent, #fbaf7121);
+}
+.station [role='tablist'] button[aria-selected='true']::after {
+  content: '';
+  position: absolute;
+  bottom: -2px;
+  left: 6%;
+  right: 6%;
+  height: 3px;
+  background: var(--gold);
+  box-shadow: 0 0 12px #ffae4044;
+}
+.station .book [role='tablist'] button:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: -5px;
+}
+.station [role='tablist'] button:hover,
+.book footer button:hover {
+  color: var(--paper);
+  background-color: var(--key);
+}
+.station .leaf {
+  overflow-y: auto;
+  overflow-x: hidden;
+  min-height: 0;
+  overscroll-behavior: contain;
+  scrollbar-color: #956ab8 transparent;
+  scrollbar-width: thin;
+  padding: 20px var(--inset);
+  scroll-padding: 14px;
+  min-width: 0;
+}
+.station .book .leaf:focus-visible {
+  outline-offset: -5px;
+  outline-color: var(--wire);
+}
+.book footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 6px calc(var(--inset) - 6px);
+  background: #100d23;
+  border-top: 2px solid #342553;
+}
+.book footer button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 7px;
+  font: normal 17px/1 var(--pixel);
+  color: var(--iris);
+}
+.book footer button i {
+  border-block: 7px solid transparent;
+  border-right: 10px solid currentColor;
+}
+.book footer kbd {
+  color: var(--soft);
+  font: normal 12px/1 var(--pixel);
+  padding: 4px 6px 5px;
+  border: 2px solid #6f578d;
+  box-shadow: 0 2px #4e3b6a;
+}
+.book .seam {
+  flex: 1;
+  height: 2px;
+  background: repeating-linear-gradient(to right, #443461 0 5px, transparent 5px 10px);
+}
+.book .page-dots {
+  display: flex;
+  gap: 8px;
+  padding-inline: 7px;
+}
+.book .page-dots i {
+  width: 7px;
+  height: 7px;
+  background: #483565;
+}
+.book .page-dots i[data-lit='true'] {
+  background: var(--gold);
+  box-shadow: 0 0 7px #ffc77282;
+}
+.station .leaf :is(h3, h4) {
+  margin: 12px 0;
+  color: var(--gold);
+  font: normal 16px/1.4 var(--pixel);
+}
+.station .leaf small {
+  color: var(--soft);
+}
+.station .leaf .setting {
+  margin: 0;
+  min-height: 54px;
+}
+.station .setting :is(input[type='number'], select) {
+  border: 2px solid #755097;
+  background: var(--key);
+  font: normal 15px/1.25 var(--mono);
+  border-radius: 0;
+  padding-inline: 10px;
+  min-height: 44px;
+  color: var(--paper);
+}
+.station :is(.input-page, .highscores) button {
+  padding: 7px 10px;
+  border: 2px solid #715292;
+  min-height: 44px;
+  font: normal 13px/1.3 var(--pixel);
+  color: var(--iris);
+  background: var(--key);
+}
+.station .input-page kbd {
+  border: none;
+  background: none;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-family: var(--mono);
+  color: var(--gold);
+}
+.station .controls-binding-row--header {
+  display: none;
+}
+.station .controls-binding-row {
+  min-height: 48px;
+  display: grid;
+  grid-template-columns: 1fr 1.15fr auto;
+}
+.station :is(.input-page, .highscores) button:enabled:hover,
+.station .input-page button[aria-pressed='true'] {
+  color: var(--gold);
+  border-color: currentColor;
+}
+.station .highscores .danger {
+  color: #ff95ad;
+}
+.station .highscores dialog {
+  border: 3px solid var(--edge-lit);
+  color: var(--paper);
+  background: var(--base);
+  border-radius: 0;
+}
+.station .leaf .result-table {
+  width: 100%;
+  text-align: right;
+  color: var(--paper);
+  font: 16px/1.6 var(--mono);
+}
+.station .result-table th {
+  color: var(--iris);
+}
+.station .leaf .result-table td[colspan] {
+  height: 96px;
+  text-align: center;
+}
+body:has(.station[open])
+  :is(.game-layout__left-rail, .game-layout__right-rail, .game-layout__board) {
+  visibility: hidden;
+}
+.station
+  .book
+  :is(
+    h2,
+    h3,
+    h4,
+    [role='tablist'] button,
+    footer button,
+    .meter label,
+    .lever,
+    .look-switch,
+    .lab button,
+    .controls-binding-row button,
+    .highscores-actions button,
+    .input-group summary,
+    .lever input
+  ) {
+  text-transform: uppercase;
+}
+.station .book [role='tablist'] button[aria-selected='true'] {
+  color: var(--gold);
+}
+.station .book .controls-binding-row--header,
+.station .controls-bindings h3 {
+  display: none;
+}
+.station .input-group {
+  border-bottom: 1px solid var(--wire);
+  padding-bottom: 6px;
+}
+.station .input-group summary {
+  cursor: pointer;
+  padding: 18px 0;
+  color: var(--paper);
+  font: var(--print);
+}
+.station .input-group summary::marker {
+  color: var(--iris);
+}
+.station .input-group[open] summary,
+.station .input-group summary:hover {
+  color: var(--gold);
+}
+.station .input-group .setting input[type='checkbox'] {
+  accent-color: var(--mint);
+  width: 24px;
+  height: 24px;
+}
+.station .input-group .setting input[type='number'] {
+  width: 85px;
+}
+.station .samples {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding-top: 15px;
+}
+.station .samples svg {
+  width: min(250px, 100%);
+  height: 26px;
+}
+.station .leaf[data-sheet='Tests'] p {
+  margin-bottom: 8px;
+}
+.station .leaf[data-sheet='Display'] > * {
+  min-height: 53px;
+}
+.theme-high-contrast .book :is(.lever, .look-switch) {
+  color: var(--paper);
+}
+.station .input-group summary {
+  position: relative;
+  list-style: none;
+  padding: 22px 24px 16px 54px;
+}
+.station .input-group summary::-webkit-details-marker {
+  display: none;
+}
+.station .input-group summary svg {
+  position: absolute;
+  left: 2px;
+  top: 24px;
+  width: 32px;
+  color: var(--mint);
+}
+.station .input-group:nth-child(2) svg {
+  color: var(--iris);
+}
+.station .input-group:nth-child(3) svg {
+  color: var(--gold);
+}
+.station .input-group summary::after {
+  content: '';
+  position: absolute;
+  right: 4px;
+  top: calc(50% - 6px);
+  width: 10px;
+  height: 10px;
+  transform: rotate(45deg);
+  border-right: 3px solid var(--iris);
+  border-bottom: 3px solid var(--iris);
+}
+.station .input-group[open] summary::after {
+  transform: rotate(225deg);
+}
+.station .input-group summary small {
+  display: block;
+  color: var(--soft);
+  font:
+    normal 15px/1.45 system-ui,
+    sans-serif;
+  text-transform: none;
+  margin-top: 8px;
+}
+.station .leaf[data-sheet='Display'] .setting label {
+  text-transform: uppercase;
+  font: inherit;
+}
+@media (max-width: 460px) {
+  .station .input-group summary {
+    padding-left: 42px;
+  }
+  .station .input-group summary svg {
+    width: 26px;
+  }
+  .station .input-group summary small {
+    font-size: 14px;
+  }
+}

@@ -1,111 +1,79 @@
 /* @vitest-environment jsdom */
 import { afterEach, describe, it, expect, vi } from 'vitest';
-import React from 'react';
-import { cleanup, render, screen, fireEvent, within } from '@testing-library/react';
-import { GameOverOverlay } from './GameOverOverlay';
+import { cleanup, render, screen, fireEvent } from '@testing-library/react';
+import { GameOverOverlay, type FinalResult } from './GameOverOverlay';
+import { activeTime } from './menus/Summary';
+
+const entry = { mode: 'marathon', score: 123, level: 4, lines: 10, durationMs: 60007 };
+const top = Array.from({ length: 10 }, (_, i) => ({
+  ...entry,
+  id: String(i),
+  timestamp: 1000,
+  version: 1 as const,
+}));
+
+/** Render a frozen final frame with the same example scores for all navigation paths. */
+function finish(overrides: Partial<FinalResult> = {}) {
+  const onRestart = vi.fn(),
+    onHome = vi.fn();
+  const result: FinalResult = {
+    entry,
+    heights: [0, 1, 3, 7, 10, 20, 19, 4, 0, 2],
+    top,
+    added: true,
+    practice: false,
+    ...overrides,
+  };
+  render(
+    <GameOverOverlay
+      result={result}
+      onRestart={onRestart}
+      onHome={onHome}
+      motion={false}
+      contrast={false}
+    />,
+  );
+  return { onRestart, onHome };
+}
 
 describe('GameOverOverlay', () => {
   afterEach(cleanup);
-  it('renders stats and handles restart', () => {
-    const onRestart = vi.fn();
-    render(
-      <GameOverOverlay visible={true} score={123} level={4} lines={10} onRestart={onRestart} />,
-    );
-    expect(screen.getByLabelText('game-over')).toBeTruthy();
-    expect(screen.getByText('Score')).toBeTruthy();
-    expect(screen.getByText('123')).toBeTruthy();
-    const btn = screen.getByLabelText('restart');
-    fireEvent.click(btn);
-    expect(onRestart).toHaveBeenCalled();
+  it('shows active time and offers another game immediately', () => {
+    const { onRestart } = finish();
+    expect(screen.getByText('000123')).toBeTruthy();
+    expect(screen.getByText('Time').nextElementSibling?.textContent).toBe('01:00');
+    expect(document.activeElement).toBe(screen.getByText('Play Again'));
+    fireEvent.click(document.activeElement!);
+    expect(onRestart).toHaveBeenCalledOnce();
+    expect(activeTime(6300900)).toEqual('105:00');
   });
-
-  it('shows new highscore banner and table when provided', () => {
-    render(
-      <GameOverOverlay
-        visible={true}
-        score={123}
-        level={4}
-        lines={10}
-        personalBest
-        entryId="x"
-        rank={1}
-        top={[
-          {
-            id: 'x',
-            score: 123,
-            lines: 10,
-            level: 1,
-            durationMs: 1000,
-            timestamp: Date.now(),
-            mode: 'marathon',
-            version: 1,
-          },
-        ]}
-        onRestart={() => {}}
-      />,
-    );
-    expect(screen.getByLabelText('new-highscore')).toBeTruthy();
-    expect(screen.getByText('Rank #1')).toBeTruthy();
-    expect(
-      screen.getByLabelText('highscore-table').querySelector('[aria-current=true]')?.textContent,
-    ).toContain('123');
-    expect(screen.getByRole('table', { name: 'highscore-table' })).toBeTruthy();
+  it('highlights only the saved entry by ID and returns focus to Highscores', () => {
+    const { onRestart, onHome } = finish({ personalBest: true, entryId: '0', rank: 1 });
+    expect(screen.getByLabelText('result-rank').textContent).toContain('Personal Best #1');
+    fireEvent.click(screen.getByText('Highscores'));
+    const table = screen.getByRole('table', { name: 'highscore-table' });
+    expect(table.querySelectorAll('tr[aria-current]')).toHaveLength(1);
+    expect(table.querySelector('tr[aria-current]')?.firstElementChild?.textContent).toBe('1');
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    expect(document.activeElement).toBe(screen.getByText('Highscores'));
+    fireEvent.click(screen.getByText('Main Menu'));
+    expect(onHome).toHaveBeenCalledOnce();
+    expect(onRestart).not.toHaveBeenCalled();
   });
-
-  it('reports a placement without a record or a false highlight for a run outside the visible table', () => {
-    render(
-      <GameOverOverlay
-        visible
-        score={70}
-        lines={1}
-        level={1}
-        rank={11}
-        entryId="10"
-        top={Array.from({ length: 11 }, (_, i) => ({
-          id: String(i),
-          score: 70,
-          lines: 1,
-          level: 1,
-          durationMs: 1000,
-          timestamp: 1000,
-          mode: 'marathon',
-          version: 1,
-        }))}
-        onRestart={vi.fn()}
-      />,
-    );
-    expect(screen.getByText('Rank #11')).toBeTruthy();
+  it('displays the real placement beyond the top ten without a false record or highlight', () => {
+    finish({ entryId: '10', rank: 11 });
+    expect(screen.getByLabelText('result-rank').textContent).toBe('Rank #11');
     expect(screen.queryByLabelText('new-highscore')).toBeNull();
-    expect(
-      screen.getByLabelText('highscore-table').querySelector('[aria-current=true]'),
-    ).toBeNull();
+    fireEvent.click(screen.getByText('Highscores'));
+    expect(screen.getByRole('table').querySelector('[aria-current=true]')).toBeNull();
+    expect(screen.getByText('Your rank #11')).toBeTruthy();
   });
-
-  it('constrains height and makes content scrollable', () => {
-    const { container } = render(
-      <GameOverOverlay
-        visible={true}
-        score={123}
-        level={4}
-        lines={10}
-        top={new Array(20).fill(0).map((_, i) => ({
-          id: String(i),
-          score: 1000 - i,
-          lines: i,
-          level: 1,
-          durationMs: 1000 * (i + 1),
-          timestamp: Date.now(),
-          mode: 'marathon',
-          version: 1,
-        }))}
-        onRestart={() => {}}
-      />,
-    );
-    const content = within(container).getByLabelText('game-over-content') as HTMLElement;
-    expect(content).toBeTruthy();
-    expect(content.style.overflowY === 'auto' || content.style.overflowY === 'scroll').toBe(true);
-    const panel = within(container).getByLabelText('game-over').firstElementChild as HTMLElement;
-    expect(['0', '0px']).toContain(panel.style.minWidth);
-    expect(panel.style.boxSizing).toBe('border-box');
+  it('keeps the unsaved score and warning when returning from the list', () => {
+    finish({ added: false, error: 'storage denied' });
+    fireEvent.click(screen.getByText('Highscores'));
+    expect(screen.getByText('Score not saved.')).toBeTruthy();
+    fireEvent.click(screen.getByText('Back'));
+    expect(screen.getByRole('alert')).toBeTruthy();
+    expect(screen.getByText('000123')).toBeTruthy();
   });
 });

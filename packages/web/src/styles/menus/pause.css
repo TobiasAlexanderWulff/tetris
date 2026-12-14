@@ -1,0 +1,257 @@
+.intermission {
+  --room: calc(100dvh - 2 * max(14px, env(safe-area-inset-top), env(safe-area-inset-bottom)));
+  --card: min(calc(100vw - 2 * var(--side) - 8px), max(202px, 10 * var(--cell)));
+  --unit: clamp(1.5px, round(nearest, calc(var(--card) * 0.0056), 1px), 4px);
+  --frame: calc(var(--unit) * 2);
+  --rim: calc(var(--unit) * 4);
+  --pause-line: #23163b;
+  --pause-text: #fff1cf;
+  --pause-danger: #ff929d;
+  --pause-shadow: #6b349e;
+  --pause-cursor: #e6a3ff;
+  --pause-stroke: clamp(2px, round(nearest, calc(var(--card) * 0.012), 1px), 8px);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  width: var(--card);
+  height: min(var(--room), calc(2 * var(--card)));
+  max-width: none;
+  max-height: none;
+  overflow: visible;
+  font: normal 16px/1 var(--pixel);
+  color: var(--iris);
+  text-align: center;
+}
+.intermission::backdrop {
+  background: transparent;
+}
+.pause-card {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  background:
+    linear-gradient(90deg, var(--pause-line) 0 1px, transparent 1px) 0 0/10% 100%,
+    linear-gradient(var(--pause-line) 0 1px, transparent 1px) 0 0/100% 5%,
+    linear-gradient(#0b091e, #0a081d 50%, #160b25);
+  box-shadow:
+    0 0 0 var(--unit) #241447,
+    0 0 0 var(--rim) #0c0819,
+    0 0 42px #050313ed;
+}
+.pause-mark {
+  width: 24%;
+  height: 12%;
+  flex: none;
+  margin-top: calc(0.25 * var(--card));
+  filter: drop-shadow(0 0 9px #ffae151c);
+}
+.pause-card h2 {
+  font: normal calc(var(--card) * 0.1875) / 1 var(--pixel);
+  color: var(--pause-text);
+  margin: calc(0.044 * var(--card)) 0 0;
+  letter-spacing: 0.004em;
+  padding-left: 0.08em;
+  text-transform: uppercase;
+  -webkit-text-stroke: 0.031em var(--pause-text);
+  text-shadow:
+    0 0.06em #b883cf,
+    0 0.13em var(--pause-shadow),
+    0 0.16em #28113e;
+  transform: scaleY(1.11);
+}
+.pause-list {
+  width: 74%;
+  margin-top: calc(0.14 * var(--card));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(0.009 * var(--card));
+}
+.pause-list button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: max(44px, calc(0.13 * var(--card)));
+  border: 0;
+  padding: 0 0 0.11em 0.13em;
+  background: transparent;
+  color: var(--iris);
+  font: normal max(15px, calc(0.078 * var(--card))) / 1 var(--pixel);
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+  text-shadow: 0 0.08em #3d1c5f;
+  white-space: nowrap;
+}
+.pause-list button:first-child {
+  min-height: max(46px, calc(0.18 * var(--card)));
+  font-size: max(17px, calc(0.098 * var(--card)));
+  margin-bottom: calc(0.04 * var(--card));
+}
+.pause-list .danger {
+  color: var(--pause-danger);
+  margin-top: calc(0.16 * var(--card));
+}
+.pause-list .danger::after {
+  content: '';
+  width: 16%;
+  height: var(--pause-stroke);
+  position: absolute;
+  top: calc(-0.084 * var(--card));
+  background: var(--iris);
+}
+:is(.pause-list, .launch-options) button:focus {
+  --ink: linear-gradient(var(--pause-cursor) 0 0);
+  --a: calc(4 * var(--pause-stroke)) var(--pause-stroke);
+  --b: var(--pause-stroke) calc(4 * var(--pause-stroke));
+  background:
+    var(--ink) top left/var(--a),
+    var(--ink) top left/var(--b),
+    var(--ink) top right/var(--a),
+    var(--ink) top right/var(--b),
+    var(--ink) bottom left/var(--a),
+    var(--ink) bottom left/var(--b),
+    var(--ink) bottom right/var(--a),
+    var(--ink) bottom right/var(--b);
+  background-repeat: no-repeat;
+  outline: none;
+  color: var(--pause-text);
+  text-shadow: 0 0.07em #673756;
+}
+:is(.pause-list, .launch-options) button:focus::before {
+  content: '';
+  width: 0.68em;
+  height: 0.76em;
+  margin-right: 0.54em;
+  background: var(--pause-cursor);
+  clip-path: polygon(
+    0 0,
+    20% 0,
+    20% 10%,
+    40% 10%,
+    40% 20%,
+    60% 20%,
+    60% 30%,
+    80% 30%,
+    80% 40%,
+    100% 40%,
+    100% 60%,
+    80% 60%,
+    80% 70%,
+    60% 70%,
+    60% 80%,
+    40% 80%,
+    40% 90%,
+    20% 90%,
+    20% 100%,
+    0 100%
+  );
+}
+@media (hover: hover) {
+  .pause-list button:hover {
+    color: var(--pause-text);
+    text-shadow: 0 0 0.45em #d77effaa;
+  }
+}
+.pause-list button:active {
+  color: #ffcb6b;
+}
+.pause-card[data-confirm='true'] h2 {
+  font-size: calc(0.116 * var(--card));
+}
+.pause-card p {
+  margin: calc(0.085 * var(--card)) 0 0;
+  font: 600 clamp(14px, calc(0.052 * var(--card)), 26px) / 1.4 var(--mono);
+  color: var(--paper);
+  width: 85%;
+  text-wrap: balance;
+}
+.pause-card[data-confirm='true'] .pause-list {
+  margin-top: calc(0.07 * var(--card));
+  width: 91%;
+}
+.pause-card[data-confirm='true'] .danger {
+  font-size: max(12px, calc(0.055 * var(--card)));
+}
+.theme-high-contrast .intermission {
+  --pause-line: transparent;
+  --pause-cursor: white;
+  --pause-text: white;
+  --pause-danger: #ffbdbd;
+}
+.theme-high-contrast .pause-card {
+  background: black;
+}
+.theme-high-contrast .pause-card :is(h2, button) {
+  text-shadow: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pause-card[data-motion='true'] .pause-mark {
+    animation: arrive 190ms ease-out;
+  }
+  @keyframes arrive {
+    from {
+      transform: translateY(-5%);
+      filter: brightness(1.25);
+    }
+  }
+}
+@media (max-aspect-ratio: 9/10), (max-width: 559px) and (min-height: 460px) {
+  .intermission {
+    --card: min(79vw, calc(0.46 * var(--room)), 490px);
+  }
+}
+@media (max-height: 510px) {
+  .intermission {
+    --card: min(calc(100vw - 40px), max(204px, 10 * var(--cell)));
+  }
+  .pause-mark {
+    margin-top: calc(0.055 * var(--room));
+    width: 20%;
+    height: 11%;
+  }
+  .pause-card h2 {
+    margin-top: calc(0.016 * var(--room));
+    font-size: min(calc(0.172 * var(--card)), 11dvh);
+  }
+  .pause-list {
+    margin-top: calc(0.04 * var(--room));
+    gap: 0;
+    width: 84%;
+  }
+  .pause-list button:first-child {
+    margin: 0;
+    min-height: 44px;
+  }
+  .pause-list .danger {
+    margin-top: calc(0.04 * var(--room));
+  }
+  .pause-list .danger::after {
+    top: calc(-0.021 * var(--room));
+  }
+  .pause-card p {
+    margin-top: calc(0.03 * var(--room));
+    font-size: 13px;
+    width: 98%;
+  }
+  .pause-card[data-confirm='true'] .pause-list {
+    margin-top: calc(0.03 * var(--room));
+  }
+}
+@media (max-height: 305px) {
+  .pause-card {
+    overflow-y: auto;
+  }
+  .pause-mark {
+    margin-top: 4px;
+  }
+  .pause-list {
+    margin-block: 4px;
+  }
+}

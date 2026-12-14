@@ -1,29 +1,50 @@
 import { useEffect, useState } from 'react';
-import type { EngineEvent } from '@tetris/core';
-
-/** A clear and its optional combo are announced and dismissed together. */
-type Clear = Extract<EngineEvent, { type: 'LinesCleared' }>;
+import { comboStep, type Placement } from '../game/Placement';
+import '../styles/combos.css';
 
 const CLEAR_LABELS = ['', 'Single', 'Double', 'Triple', 'TETRIS!'];
 
-/** Clear the previous timer on a new message or when the round unmounts. */
-export function useLineClear() {
-  const [clear, setClear] = useState<Clear>();
+/** Show the last success briefly. Interrupting a chain retires its multiplier immediately. */
+export function useLineClear(playing: boolean) {
+  const [reward, setReward] = useState<Placement>();
   useEffect(() => {
-    if (!clear) return;
-    const timeout = window.setTimeout(() => setClear(undefined), 1800);
+    if (!reward || !playing) return;
+    const timeout = window.setTimeout(() => setReward(undefined), 1800);
     return () => window.clearTimeout(timeout);
-  }, [clear]);
-  return { clear, setClear };
+  }, [reward, playing]);
+  return { reward, setReward };
 }
 
-/** Announce rewards in a reserved area outside the board, including without animation. */
-export function StatusToasts({ clear }: { clear?: Clear }): JSX.Element {
-  const label = clear?.b2b ? 'Back-to-Back TETRIS!' : CLEAR_LABELS[clear?.count ?? 0];
+/** Bounded lamp pairs frame the lower corners without covering a single cell. */
+export function ComboLights({ reward, animate }: { reward?: Placement; animate: boolean }) {
+  const count = comboStep(reward?.clear);
+  if (!count) return null;
+  return (
+    <div aria-hidden="true" className="combo-lights" data-motion={animate}>
+      {Array.from({ length: count }, (_, index) => (
+        <i key={index} />
+      ))}
+    </div>
+  );
+}
+
+/** The multiplier counts locks. For an exceptional finish show the separate series total. */
+export function StatusToasts({ reward }: { reward?: Placement }): JSX.Element {
+  const clear = reward?.clear;
+  const label =
+    reward?.accent === 'eight'
+      ? reward.seriesRows + ' Lines'
+      : clear?.b2b
+        ? 'Back-to-Back TETRIS!'
+        : CLEAR_LABELS[clear?.count ?? 0];
   return (
     <div className="game-rewards" aria-live="polite" aria-atomic="true">
       {label && <span>{label}</span>}
-      {clear?.combo !== undefined && clear.combo > 0 && <span>Combo x{clear.combo + 1}</span>}
+      {!!clear?.combo && (
+        <span className="combo-count">
+          Combo <strong>×{clear.combo + 1}</strong>
+        </span>
+      )}
     </div>
   );
 }

@@ -4,8 +4,8 @@ A modern, guideline-inspired Tetris built with TypeScript, React, Vite, and Canv
 
 ## Quick start
 
-Development happens on `dev`. Local checks passed with Node.js 24.22.3 and
-20.20.2. The workspace pins pnpm 12.14.0 in [package.json](package.json)
+Development happens on `dev`. The [local M6 build](docs/quality/Abnahme-v2.0.0.md)
+was tested with Node.js 24.22.3. The workspace pins pnpm 12.14.0 in [package.json](package.json)
 and uses [pnpm-lock.yaml](pnpm-lock.yaml).
 Run these commands from the repository root.
 
@@ -25,7 +25,9 @@ clearing site data or switching browsers.
 - Scoring with singles, doubles, triples, Tetrises, combos, back-to-back bonuses, and soft/hard-drop points.
 - Keyboard, mouse, and touch controls (including tap, drag, soft drop, hard drop, and hold gestures).
 - Configurable DAS/ARR, key bindings, 180° rotation, themes, animations, and audio volumes.
-- Music and SFX driven by game events through a small audio service.
+- Three selectable pixel-art backgrounds, satin tiles and line clears that light up from the centre.
+- Each level brings a rooftop response from the cat and four windows, a passing train or a quiet glint in the corners.
+- A dusk train ride on the title screen, a quieter arrangement on pause and a final skyline shaped by the last board.
 - Local highscores with ranking, export/import, and migrations.
 - Responsive layout for desktop, mobile, and landscape play.
 
@@ -51,8 +53,12 @@ packages/
 ## Architecture and inventory
 
 - [Current architecture in arc42 format](docs/architecture/arc42-current.md) follows a move from input to rendering, sound and the local leaderboard.
-- [Acceptance report](docs/quality/Documentation-plan.md) records the two local Node.js environments, test results and outstanding checks.
+- [Release playtest](docs/quality/Release-Spieltest.md) pairs the verified M6 build with a separate phone guide, listening examples and local feedback notes.
+- [M6 acceptance report](docs/quality/Abnahme-v2.0.0.md) covers the current local build, performance, screenshots and outstanding device checks.
+- [Earlier acceptance report](docs/quality/Documentation-plan.md) records the pre-1.0 checks on two Node.js versions.
 - [Original arc42 assessment](docs/architecture/arc42.md) and [inventory](docs/inventory/2026-12-12.md) document the starting point at `1f317df` and the local files present during the inventory.
+- [Product vision](docs/product/Produktvision.md) and [v2.0.0 roadmap](docs/product/v2.0.0-plan.md) describe the planned 8-bit experience, implementation milestones and acceptance criteria.
+- [Playtest notes](docs/product/Weiterentwicklung-plan.md), the [motion study](docs/product/concepts/lichtstudien.html) and two [reference runs](docs/product/Referenzpartien-plan.md) document the prototypes separately from the current web game.
 
 ## Commands
 
@@ -69,14 +75,17 @@ pnpm run format
 
 ## Controls and navigation
 
-Open **Settings** or **Help** before starting or while paused. Use Tab and Shift+Tab
-to move within the current dialog. Escape returns focus to the button that opened it.
+Use ↑ and ↓ to choose an action, then Enter or Space to confirm. A single tap
+or click also works. **Settings** and **Help** are available before starting and
+while paused. Use ← and → on a tab to change pages. Tab and Shift+Tab move
+within the dialog. Escape goes back one level and restores focus.
 Select **Start game** or press Enter or Space while it has focus to begin. With touch
 controls enabled, a short gesture guide appears before the first round.
 
 Select **Pause** or press Escape during play. **Resume** or Escape in the pause
 menu continues the round. The in-game [Help](packages/web/src/ui/HelpModal.tsx)
-is the reference for gestures and remapped keys. Enable mouse controls in **Settings**.
+shows examples, gestures and remapped keys. Enable mouse controls in
+**Settings → Input → Mouse & touch**.
 Touch in **Auto** mode requires a coarse pointer and a window up to 1024 CSS pixels wide.
 Keys below refer to physical US keyboard positions. For example, `KeyZ` is the
 key marked Y on a German QWERTZ keyboard.
@@ -90,14 +99,16 @@ key marked Y on a German QWERTZ keyboard.
 | Hard drop | Space | Flick down | Left click |
 | Hold a piece | Left Shift | Flick up | Press both buttons together |
 
-In **Settings**, choose **Rebind** and press the new key. Escape or moving focus
+In **Settings → Input → Keyboard**, choose **Rebind** and press the new key. Escape or moving focus
 away cancels the assignment. To bind Shift itself, press and release it on its own.
 Under **Movement**, adjust the delay before a held direction starts repeating (DAS)
 and the interval between repeated moves (ARR).
 
-**Restart** asks for confirmation during a paused game. After Game Over it starts
-a new round immediately. Saved highscores are kept in both cases. Game Over highlights
-your run if it appears in the top ten. **Personal best** means a new highest positive
+**Restart** asks for confirmation during a paused game. The board, hold and
+queue stay hidden in every pause menu. After Game Over, **Play Again** starts a
+new round immediately. **Highscores** highlights your run if it appears in the
+top ten. Otherwise, a saved rank appears above the table. **Main Menu** or Escape on the result screen returns to the title.
+**Personal best** means a new highest positive
 score for the mode. A faster run with an equal score can improve your rank.
 
 Each web round draws a random seed for the piece sequence. Pause and resume keep
@@ -106,13 +117,31 @@ Existing times are unchanged and may include pauses. For reproducible tests,
 pass a seed to `createEngine(config, seed)` and repeat the settings changes and
 inputs on the same ticks.
 
+## Choose a background
+
+Your first marathon starts in **Dachkonzert** with quiet musical replies from the T and square pieces.
+You can change either preference independently. Existing choices carry over.
+
+Open **Settings → Display → Background** from the title or pause menu.
+Select **Dachkonzert**, **Fensterplatz** or **Minimal** with the arrows, a click,
+a tap or a horizontal swipe on the preview. The gold card previews a location.
+The check mark stays on the current choice. **Apply** or Enter confirms it.
+**Back** or Escape discards the preview. The [example board](docs/product/Drei-Orte-plan.md)
+always shows the same O and stack, even during a paused game.
+
+Changing location preserves the current round and musical timing. Reduced motion
+keeps the artwork still. High contrast hides it and keeps all three names selectable.
+If the browser blocks storage, the new location lasts until the page reloads.
+With storage available, the game keeps a separate copy of the location and motif
+preferences. This lets it recover those two fields if an older build removes them.
+
 ## Back up and restore highscores
 
 The browser stores settings and up to 50 scores per mode in local storage for
 the current site and profile. Different hosts or ports have separate records.
 Reloading ends the current round. Exports contain leaderboard data only.
 
-From the start screen or pause menu, open **Settings → Highscores**.
+From the start screen or pause menu, open **Settings → Scores**.
 Choose **Export (copy)** and save the JSON.
 If clipboard access fails, copy the text from the dialog. To restore scores, choose
 **Import**, paste the JSON and select **Preview**. **Merge** keeps the best scores
@@ -121,21 +150,46 @@ An empty list clears that mode when replaced. **Cancel** or Escape leaves scores
 
 ## Quality review
 
-Run `pnpm run check` from the workspace root. Use the [quality checklist](docs/quality/README.md)
+Run `pnpm run check` from the workspace root. Include both JSON files from
+[docs/product/referenzen](docs/product/referenzen) when copying the project.
+The core and browser tests replay these inputs. Use the [quality checklist](docs/quality/README.md)
 to review the affected player flows in `pnpm preview`. It includes the pre-1.0 findings,
 screenshots, and acceptance criteria for each follow-up.
 
 Install the matching Chromium shell once with
 `pnpm --filter @tetris/web exec playwright install --only-shell chromium`.
 After `pnpm run check`, run `pnpm run test:browser`. Playwright starts a private
-preview on port 4179. Screenshots and failure traces go to
+preview on port 4179 and a development server on port 4180 for the rooftop and combo tests. Screenshots and failure traces go to
 `output/playwright/browser-check/`. Each run replaces the previous test output.
+
+To play [a full round](docs/product/Partie-plan.md), open `/`, select **Start game**,
+pause while holding ↓, release it and open **Help**. Press Escape twice to return
+to play. The score should stay put until the next scoring action. The [19-second audio
+example](docs/product/nachweise/m4-partie.mp3) demonstrates how the four synchronized
+tracks change on start, pause, resume and a new personal best.
+
+To try [the tenth row](docs/product/Dachkonzert-plan.md) in one move, open
+`/src/test/roof.html` on the `pnpm dev` server. Choose **Start game**, let the music
+begin and press **Space** or flick down. Move the L immediately. To compare all
+three backgrounds, pause, choose a new location and confirm **Restart** to repeat
+the setup. This development page skips highscore submission and stays out of the
+production build. The regular marathon at `/` starts with a fresh seed.
+
+To try [two consecutive four-row clears](docs/product/Combos-plan.md), open
+`/src/test/combo.html` on the development server. Choose **Start game**, let the theme
+start and press **Space** twice or flick down twice. Press **Enter** after the
+second clear to try another rooftop scene. Load `/src/test/combo.html#singles`
+in a new tab for four single clears. Both rehearsals skip highscore submission.
+In **Settings → Sound**, **T & O music motifs** toggles the optional answers
+without changing the immediate effects or the backing track.
+[Compare the same 18 seconds with and without both motifs](docs/product/Klangbild.md#zehn-minuten-im-vergleich).
 
 For a silent Web Audio check, run `pnpm dev` and open `/src/test/audio.html` on
 the local server. The [audio check](docs/quality/Sound-plan.md#messung-wiederholen)
 measures master volume, mute and both buses, and reports decoded sample memory.
-Use the [isolated music export](docs/quality/Music-export.md) to compare generated
-tracks with the shipped Ogg files.
+The [rooftop asset notes](docs/product/Dachkonzert-plan.md#herkunft-und-wiederherstellung)
+cover the typeface and theme. The [combo notes](docs/product/Combos-plan.md#herkunft-und-erzeugung) cover the WAV and FLAC cue banks. The [isolated music export](docs/quality/Music-export.md)
+covers the earlier Ogg tracks.
 
 ## Development Workflow
 

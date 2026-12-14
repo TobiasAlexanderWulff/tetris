@@ -1,107 +1,78 @@
-/* Short landscape displays retain the side rails and a full-height board. */
+/* A short wide view keeps the three-piece queue and a 44px pause target. */
 @media (max-height: 600px) {
   .game-layout {
-    --rail: clamp(110px, 22vw, 150px);
-    --gutter: 14px;
+    --rail: clamp(94px, min(22vw, 30dvh), 154px);
+    --gutter: clamp(12px, 4dvh, 26px);
   }
-  .game-layout__left-rail,
-  .game-layout__right-rail {
-    padding-block: 8px;
-    gap: 12px;
+  .game-layout {
+    --type: max(16px, calc(var(--u) * 0.88));
   }
-  .game-label {
-    font-size: 10px;
+  .game-layout :is(.game-layout__left-rail, .game-layout__right-rail) {
+    gap: calc(var(--u) * 0.82);
+    padding-block: calc(var(--u) * 0.5) 0;
   }
-  .hud-panel {
-    gap: 8px;
+  .game-layout .hud-panel {
+    gap: calc(var(--u) * 0.52) 5px;
   }
-  .hud-panel strong {
-    font-size: 16px;
+  .game-layout .hud-panel > div:not(.hud-score) .game-label {
+    font-size: clamp(10px, calc(var(--rail) * 0.109), 15px);
   }
-  .hud-score strong {
-    font-size: 24px;
+  .game-layout .hud-panel strong {
+    font-size: calc(var(--u) * 1.01);
   }
-  .hud-best strong {
-    font-size: 13px;
+  .game-layout .hud-score strong {
+    font-size: min(calc(var(--rail) * 0.2), calc(var(--u) * 1.25));
   }
-  .game-layout__hold {
-    padding-top: 8px;
+  .game-layout .hud-panel .hud-best :is(.game-label, strong) {
+    font-size: max(10px, calc(var(--u) * 0.47)) !important;
   }
-  .hold-slot,
-  .next-pieces > svg:first-child {
-    height: 56px;
+  .game-layout .game-layout__right-rail {
+    padding-inline: 0;
   }
-  .next-pieces > svg:first-child {
-    padding-block: 6px;
+  .game-layout :is(.hold-slot, .next-pieces > svg:first-child) {
+    height: calc(var(--u) * 2.65);
+    padding-block: 3px;
   }
-  .hold-slot svg {
-    height: 36px;
+  .game-layout .next-pieces > svg:not(:first-child) {
+    max-height: calc(var(--u) * 1.7);
   }
-  .hold-box,
-  .next-queue {
-    gap: 5px;
+  .game-layout .game-layout__pause-button {
+    justify-content: center;
+    font-size: clamp(13px, calc(var(--u) * 0.8), 18px);
+    gap: 0.32em;
   }
-  .next-pieces {
-    gap: 10px;
-  }
-  .next-pieces > svg {
-    width: 56px;
-  }
-  .game-rewards {
-    font-size: 12px;
-    gap: 2px;
-  }
-  .game-layout__pause-button {
-    gap: 5px;
-    font-size: 13px;
-  }
-}
-@media (max-height: 360px) {
-  .game-layout__left-rail,
-  .game-layout__right-rail {
-    padding-block: 2px;
-    gap: 6px;
-  }
-  .hud-panel {
-    gap: 4px;
-  }
-  .hud-best svg {
+  .game-layout .game-layout__pause-button kbd {
     display: none;
   }
-  .game-layout__hold {
-    padding-top: 4px;
-  }
-  .hold-slot,
-  .next-pieces > svg:first-child {
-    height: 46px;
-  }
 }
-
-/* Portrait and narrow mouse windows share one compact strip above the landing area. */
 @media (max-aspect-ratio: 9/10), (max-width: 559px) and (min-height: 460px) {
   .game-layout {
     --fit: min((var(--height) - 158px) / 20, var(--width) / 10);
-    --strip: min(100%, max(328px, var(--cell) * 10));
     grid-template-columns: minmax(0, var(--strip));
     grid-template-rows: 52px 66px calc(20 * var(--cell)) 16px;
     gap: 8px 0;
-    padding-inline: var(--side);
+    --clearance: 6px;
+    --side: max(12px, env(safe-area-inset-left), env(safe-area-inset-right));
+    --strip: min(var(--width), max(350px, var(--cell) * 10));
+  }
+  .game-layout {
+    --u: min(var(--cell), 8vw);
+    --type: clamp(12px, min(3.55vw, 1.8dvh), 19px);
+    --stroke: 2px;
+    --bracket: 7px;
   }
   .game-layout__left-rail,
   .game-layout__right-rail {
     display: contents;
   }
   .game-layout__board {
-    grid-area: 3 / 1;
+    grid-area: 3/1;
     width: calc(10 * var(--cell));
     justify-self: center;
   }
   .hud-panel {
-    grid-area: 1 / 1;
-    grid-template-columns: 1.2fr 1.2fr 0.75fr 0.75fr;
+    grid-area: 1/1;
     align-items: center;
-    margin-right: 56px;
-    gap: 4px;
   }
   .hud-score,
   .hud-best {
@@ -110,98 +81,160 @@
   .hud-best {
     display: block;
   }
-  .hud-best svg {
-    display: none;
-  }
-  .game-label {
-    font-size: 10px;
-    letter-spacing: 0.1em;
-  }
-  .hud-panel strong {
-    font-size: 16px;
-    margin-top: 3px;
-  }
-  .hud-score strong {
-    font-size: 20px;
-  }
-  .hud-score strong[data-long='true'],
-  .hud-best strong {
-    font-size: 14px;
-  }
-  .hud-panel strong[data-long='true'] {
-    font-size: 13px;
-    letter-spacing: -0.03em;
-  }
   .game-layout__pause-button {
-    grid-area: 1 / 1;
+    grid-area: 1/1;
     place-self: center end;
     margin: 0;
-    width: 48px;
   }
   .game-layout__pause-button span,
   .game-layout__pause-button kbd {
     display: none;
   }
   .game-layout__hold {
-    grid-area: 2 / 1;
-    padding: 0;
-    border: 0;
-    width: 21%;
+    grid-area: 2/1;
   }
   .game-layout__next {
-    grid-area: 2 / 1;
+    grid-area: 2/1;
     margin-left: 25%;
-  }
-  .hold-box,
-  .next-queue {
-    gap: 4px;
-  }
-  .hold-lock {
-    font-size: 0;
-    gap: 0;
-  }
-
-  .hold-slot,
-  .next-pieces > svg:first-child {
-    height: 42px;
-    border-radius: 6px;
   }
   .next-pieces {
     grid-auto-flow: column;
     grid-template-columns: 1.55fr repeat(4, 1fr);
-    gap: 3px;
   }
   .next-pieces > svg {
     width: 100%;
     max-height: 42px;
   }
-  .next-pieces > svg:first-child {
-    padding: 0 7%;
-  }
-  .hold-slot svg {
-    width: 84%;
-    height: 100%;
-    max-height: 40px;
-  }
   .game-rewards {
-    grid-area: 4 / 1;
+    grid-area: 4/1;
     justify-content: center;
+  }
+  .game-layout::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: -1;
+    background: linear-gradient(
+      to bottom,
+      #0f0b20 0%,
+      #0f0b20ed max(128px, calc(50dvh - var(--cell) * 10 - 5px)),
+      transparent max(157px, calc(50dvh - var(--cell) * 10 + 16px))
+    ) !important;
+  }
+  .game-layout :is(.game-layout__left-rail, .game-layout__right-rail)::before {
+    display: none;
+  }
+  .game-layout .hud-panel {
+    gap: 2px;
+    margin-right: 51px;
+    grid-template-columns: 1.55fr 1fr 1fr;
+  }
+  .game-layout .hud-panel:has(.hud-best) {
+    grid-template-columns: 1.3fr 1.15fr 0.77fr 0.77fr;
+  }
+  .game-layout :is(.hud-panel strong, .hud-panel .hud-score strong) {
+    font-size: clamp(16px, 4.7vw, 23px);
+    margin-top: 5px;
+    padding: 0 !important;
+  }
+  .game-layout .hud-panel .hud-score strong {
+    font-size: clamp(18px, 5.8vw, 25px);
+  }
+  .game-layout .hud-panel .hud-score strong[data-long='true'] {
+    font-size: clamp(13px, 4.3vw, 19px);
+  }
+  .game-layout .hud-panel .hud-score strong:is([data-digits='9'], [data-digits='10']) {
+    font-size: clamp(11px, 3.8vw, 17px);
+  }
+  .game-layout .hud-panel:has(.hud-best) .hud-score strong {
+    font-size: clamp(14px, 4.35vw, 22px);
+  }
+  .game-layout .hud-panel:has(.hud-best) .hud-score strong[data-long='true'] {
+    font-size: clamp(11px, 3.36vw, 17px);
+  }
+  .game-layout
+    .hud-panel:has(.hud-best)
+    .hud-score
+    strong:is([data-digits='9'], [data-digits='10']) {
+    font-size: clamp(10px, 2.9vw, 15px);
+  }
+  .game-layout .hud-panel .hud-best {
+    margin: 0;
+  }
+  .game-layout .hud-panel .hud-best strong {
+    margin-top: 5px;
+    font-size: clamp(12px, 3.7vw, 19px) !important;
+  }
+  .game-layout .hud-panel > div .game-label {
+    font-size: var(--type) !important;
+  }
+  .game-layout .game-layout__pause-button {
+    justify-content: center;
+    font-size: 19px;
+    width: 44px;
+    min-height: 44px;
+    border: 2px solid var(--iris);
+    background: var(--well);
+  }
+  .game-layout .game-layout__hold {
+    width: 21%;
+  }
+  .game-layout :is(.hold-box, .next-queue) {
+    gap: 4px;
+  }
+  .game-layout .hold-lock:after {
+    height: 13px;
+    width: 11px;
+  }
+  .game-layout :is(.hold-slot, .next-pieces > svg:first-child) {
+    height: 37px;
+    padding: 0;
+  }
+  .game-layout .next-pieces > svg:first-child {
+    padding-inline: 7%;
+  }
+  .game-layout .hold-slot svg {
+    width: 83%;
+  }
+  .game-layout .next-pieces {
+    gap: 4px;
+  }
+  .game-layout .next-pieces > svg:not(:first-child) {
+    width: 100%;
+    height: auto;
+  }
+  .game-layout .game-rewards {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    background: #100b21e6;
+    z-index: 1;
+    align-self: start;
+  }
+  .game-layout .game-rewards {
     font-size: 11px;
-    gap: 8px;
+    line-height: 1.1;
   }
 }
 
-/* Keep long records on one line even when a small window is zoomed in. */
-@media (max-width: 360px) and (max-aspect-ratio: 9/10) {
-  .hud-panel {
-    grid-template-columns: 1.2fr 1.2fr 0.75fr 0.75fr;
+@media (max-height: 600px) {
+  .game-layout .hud-panel > div:not(.hud-score, .hud-best) strong[data-digits='3'] {
+    font-size: max(12px, calc(var(--u) * 0.8));
   }
-  .hud-panel .game-label {
-    font-size: 9px;
-    letter-spacing: 0.04em;
+}
+@media (max-aspect-ratio: 9/10), (max-width: 559px) and (min-height: 460px) {
+  .game-layout .hud-panel:has(.hud-best) > div .game-label {
+    font-size: clamp(10px, 3.2vw, 16px) !important;
   }
-  .hud-best strong,
-  .hud-panel strong[data-long='true'] {
-    font-size: 12px;
+  .game-layout .hud-panel > div:not(.hud-score, .hud-best) strong[data-digits='3'] {
+    font-size: clamp(13px, 4.35vw, 22px);
   }
+  .game-layout .hud-panel .hud-best strong[data-long='true'] {
+    font-size: clamp(9px, 2.8vw, 16px) !important;
+  }
+}
+
+.theme-high-contrast .game-layout::before {
+  display: none;
 }

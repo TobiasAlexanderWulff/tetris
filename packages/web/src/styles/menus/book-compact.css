@@ -1,0 +1,375 @@
+@media (max-width: 690px) {
+  dialog.station {
+    --inset: clamp(14px, 4vw, 25px);
+    --unit: 1.75px;
+    --rim: 6px;
+    --frame: 3px;
+    width: calc(100vw - 42px);
+    height: min(675px, 100dvh - 44px);
+  }
+  .station .book > header {
+    height: min(17vw, 14dvh);
+    min-height: 64px;
+  }
+  .station .book > header h2 {
+    font-size: clamp(24px, 6.45vw, 38px);
+  }
+  .station [role='tablist'] {
+    padding-inline: 1px;
+  }
+  .station [role='tablist'] button {
+    gap: 7px;
+    flex-direction: column;
+    font-size: clamp(10px, 2.38vw, 14px);
+    height: 61px;
+  }
+  .station .meter {
+    grid-template-columns: 149px 1fr 54px;
+    gap: 12px;
+  }
+  .station .meter label {
+    gap: 8px;
+    font-size: 13px;
+  }
+  .station .meter label svg {
+    width: 17px;
+  }
+  .station .meter output {
+    font-size: 16px;
+  }
+  .station .choices {
+    column-gap: 18px;
+  }
+  .station .book .lever {
+    font-size: 13px;
+  }
+  .station .controls-binding-row {
+    font-size: 14px;
+    gap: 4px;
+  }
+  .station .controls-binding-row button {
+    font-size: 11px;
+    padding-inline: 5px;
+  }
+  .station .controls-binding-row kbd {
+    font-size: 12px;
+  }
+  .station .leaf .result-table {
+    font-size: 13px;
+  }
+  .station .result-table :is(th, td):last-child:not([colspan]) {
+    display: none;
+  }
+}
+@media (max-width: 560px) {
+  .station .meter {
+    grid-template-columns: 1fr auto;
+    grid-template-rows: 22px 44px;
+    min-height: 70px;
+    gap: 0;
+  }
+  .station .meter label {
+    font-size: 14px;
+    gap: 10px;
+  }
+  .station .meter output {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .station .meter .track {
+    grid-row: 2;
+    grid-column: 1/-1;
+  }
+  .station .choices {
+    grid-template-columns: 1fr;
+    gap: 0;
+    margin-top: 3px;
+    padding-top: 8px;
+  }
+  .station .leaf {
+    padding-block: 15px;
+  }
+  .station .choices .lever {
+    min-height: 47px;
+    font-size: 14px;
+  }
+  .station .book footer {
+    padding-block: 2px;
+    gap: 15px;
+  }
+  .book footer button {
+    font-size: 14px;
+    gap: 8px;
+  }
+  .station .meter output small {
+    font-size: 13px;
+  }
+  .station .book > header canvas {
+    width: 100%;
+    height: auto;
+    min-height: 100%;
+    bottom: 0;
+    top: auto;
+  }
+}
+@media (max-height: 560px) {
+  dialog.station {
+    height: calc(100dvh - 34px);
+    --inset: 20px;
+    --print: normal 14px/1.35 var(--pixel);
+  }
+  .station .book > header {
+    height: 50px;
+    min-height: 0;
+  }
+  .station .book > header canvas {
+    height: 100%;
+    width: 320px;
+    left: auto;
+    right: 0;
+    mask-image: linear-gradient(90deg, transparent 0, black 35%);
+  }
+  .station .book > header h2 {
+    font-size: 26px;
+  }
+  .station [role='tablist'] button {
+    height: 44px;
+    font-size: 12px;
+    gap: 6px;
+    flex-direction: row;
+  }
+  .station .book footer {
+    padding-block: 0;
+  }
+  .station .meter,
+  .station .choices .lever {
+    min-height: 44px;
+  }
+  .station .choices {
+    margin-top: 5px;
+    row-gap: 0;
+    padding-top: 6px;
+  }
+  .station .leaf {
+    padding-block: 9px;
+  }
+}
+@media (max-height: 560px) and (max-width: 510px) {
+  .station [role='tablist'] button {
+    font-size: 11px;
+  }
+  .station [role='tablist'] button svg {
+    display: none;
+  }
+}
+@media (max-width: 359px) {
+  .station [role='tablist'] button {
+    font-size: 9px;
+  }
+  .station .controls-binding-row {
+    font-size: 13px;
+  }
+  .station .meter label {
+    font-size: 13px;
+  }
+  .station .choices .lever {
+    font-size: 12px;
+  }
+  .book .page-dots {
+    gap: 4px;
+  }
+  .book footer kbd {
+    display: none;
+  }
+  .station .leaf .result-table {
+    font-size: 12px;
+  }
+  .station .book > header h2 {
+    font-size: 22px;
+  }
+}
+.theme-high-contrast dialog.station {
+  --wire: white;
+  --base: black;
+  --bottom: black;
+  --soft: white;
+  --key: black;
+  --gold: white;
+  --mint: white;
+}
+.theme-high-contrast .book :is(header canvas, .seam) {
+  display: none;
+}
+.theme-high-contrast .book :is([role='tablist'], footer, button, select, .lever b, .lever input) {
+  background: black !important;
+  color: white !important;
+  border-color: white !important;
+}
+.theme-high-contrast .book .lever input:checked,
+.theme-high-contrast .book .lever[aria-pressed='true'] b {
+  color: black !important;
+  background: white !important;
+}
+.theme-high-contrast .station .book > header h2 {
+  text-shadow: none;
+  color: white;
+}
+.theme-high-contrast .book .meter {
+  --lit: white;
+}
+@media (min-width: 691px) {
+  .station .meter {
+    grid-template-columns: 223px minmax(60px, 1fr) 64px;
+  }
+}
+@media (min-width: 561px) and (max-width: 690px) {
+  .station .meter {
+    grid-template-columns: 173px minmax(60px, 1fr) 50px;
+  }
+}
+@media (max-height: 460px) and (min-width: 500px) {
+  .station .leaf[data-sheet='Sound'] {
+    display: grid;
+    align-content: start;
+    grid-template-columns: 1.55fr 1fr;
+    gap: 14px;
+  }
+  .station .meter {
+    grid-template-columns: 1fr auto;
+    grid-template-rows: 16px 31px;
+    gap: 0;
+    min-height: 47px;
+  }
+  .station .meter label,
+  .station .choices .lever {
+    font-size: 11px;
+  }
+  .station .meter .track {
+    grid-row: 2;
+    grid-column: 1/-1;
+    height: 30px;
+  }
+  .station .meter output {
+    grid-row: 1;
+    grid-column: 2;
+    font-size: 13px;
+  }
+  .station .meter .track span {
+    height: 11px;
+  }
+  .station .meter input::-webkit-slider-thumb {
+    height: 18px;
+    width: 8px;
+  }
+  .station .choices {
+    margin: 0;
+    padding: 0;
+    border: none;
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .station .leaf[data-sheet='Sound'] {
+    padding-block: 3px;
+  }
+  .station .book footer {
+    min-height: 44px;
+  }
+}
+/* Fit all sound controls on short phones and leave the range input's hit area intact. */
+@media (max-height: 650px) and (max-width: 499px) {
+  dialog.station {
+    height: calc(100dvh - 34px);
+  }
+  .station .book > header {
+    height: 52px;
+    min-height: 0;
+  }
+  .station [role='tablist'] button {
+    height: 52px;
+    gap: 4px;
+  }
+  .station .book footer {
+    padding-block: 0;
+    min-height: 44px;
+  }
+  .station .leaf[data-sheet='Sound'] {
+    padding-block: 6px;
+  }
+  .station .meter {
+    min-height: 54px;
+    grid-template-rows: 20px 34px;
+  }
+  .station .meter .track {
+    height: 34px;
+  }
+  .station .meter .track span {
+    height: 13px;
+  }
+  .station .choices {
+    margin-top: 5px;
+    padding-top: 6px;
+  }
+  .station .book .choices .lever {
+    min-height: 44px;
+  }
+  .station .input-group summary {
+    padding-block: 16px 12px;
+  }
+  .station .input-group summary svg {
+    top: 14px;
+  }
+}
+@media (max-height: 354px) and (min-width: 500px) {
+  .station .book > header {
+    height: 39px;
+  }
+  .station .book > header canvas {
+    width: 250px;
+  }
+  .station .book > header h2 {
+    font-size: 22px;
+  }
+  .station .book .choices .lever {
+    min-height: 37px;
+  }
+  .station .leaf[data-sheet='Sound'] {
+    padding-block: 1px;
+  }
+}
+.station .lab > div.visits {
+  grid-template-columns: 1fr 1fr;
+}
+.station .visits button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  color: #ffc886;
+  background: linear-gradient(#2c2051, #3a204c);
+}
+.station .visits button + button {
+  color: #bcdeff;
+  background: linear-gradient(#1b1b42, #25274a);
+}
+.station .visits kbd {
+  font: bold 14px/1.3 var(--mono);
+  border: 1px solid currentColor;
+  padding: 0 6px;
+}
+.station .leaf[data-sheet='Display'] > :is(.lever, .look-switch, .setting) {
+  min-height: 47px;
+}
+.station .leaf[data-sheet='Display'] .samples {
+  padding-block: 14px;
+}
+@media (max-width: 550px) {
+  .station .visits kbd {
+    display: none;
+  }
+  .station .book .look-switch.place-toggle {
+    font-size: clamp(10px, 3vw, 13px);
+  }
+  .station .lab .visits button {
+    font-size: clamp(10px, 3vw, 13px);
+  }
+}

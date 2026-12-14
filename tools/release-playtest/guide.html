@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Eine Runde auf dem Dach · Spieltest v2.0.0</title>
+    <link rel="icon" href="/favicon.svg" />
+    <link rel="stylesheet" href="/check/guide.css" />
+    <link rel="stylesheet" href="/check/compact.css" />
+    <script defer src="/check/guide.js"></script>
+  </head>
+  <body>
+    <main>
+      <header><span>RELEASE-SPIELTEST</span><strong>v2.0.0</strong></header>
+      <section class="hero">
+        <div class="art" role="img" aria-label="Katze und Radio auf dem Dach über der Stadt"></div>
+        <div class="intro">
+          <h1>Eine Runde auf dem Dach</h1>
+          <p>
+            Spiel ein paar Minuten in deinem eigenen Tempo. Achte darauf, ob du auch beim
+            Levelwechsel den nächsten Stein im Blick behältst.
+          </p>
+          <a class="start" href="/">Zum Spiel</a>
+        </div>
+        <!-- phone -->
+      </section>
+      <nav aria-label="Spieltest">
+        <a href="#runde">Partie</a><a href="#ton">Hörprobe</a><a href="#notizen">Feedback</a>
+      </nav>
+      <section id="runde" class="page">
+        <h2>Dein erster Durchlauf</h2>
+        <p>
+          Öffne das Spiel auf dem Smartphone mit sichtbarer Browserleiste. Nutze nach der Partie die
+          Zurück-Funktion des Browsers für die Hörprobe.
+        </p>
+        <ol>
+          <li>
+            <b>Im Hochformat starten</b>
+            <p>
+              Probiere die Gesten vom Startbild aus. Tippe auf die linke oder rechte Hälfte zum
+              Drehen, wische nach oben für Hold und nach unten für einen schnellen Fall. Bleibt die
+              letzte Reihe gut sichtbar?
+            </p>
+          </li>
+          <li>
+            <b>In der Pause das Handy drehen</b>
+            <p>
+              Wechsle unter <strong>Settings → Display → Background</strong> zum Fensterplatz und
+              bestätige mit <strong>Apply</strong>. Ist das Brett die ganze Zeit verdeckt? Lässt
+              sich der nächste Stein nach <strong>Resume</strong> sofort steuern?
+            </p>
+          </li>
+          <li>
+            <b>Bis zur kleinen Stadt spielen</b>
+            <p>
+              Achte im Querformat auf Bewegung, Klang und Lesbarkeit. Starte am Ende mit
+              <strong>Play Again</strong> eine zweite Runde. Ein Tipp sollte reichen.
+            </p>
+          </li>
+        </ol>
+        <a class="next" href="#ton">Zur Hörprobe →</a>
+      </section>
+      <section id="ton" class="page" hidden>
+        <h2>Was hörst du beim Spielen?</h2>
+        <p>
+          Höre die gleiche Stelle einmal über den Handylautsprecher und einmal über Kopfhörer bei
+          deiner gewohnten, angenehmen Lautstärke. Die Wiedergabe startet erst auf Play.
+        </p>
+        <div class="track">
+          <h3>Steinmotive und Combo <small>18 s</small></h3>
+          <div class="toggle" role="group" aria-label="Steinmotive">
+            <button aria-pressed="true" data-mix="mit">Mit Motiven</button
+            ><button aria-pressed="false" data-mix="ohne">Ohne Motive</button>
+          </div>
+          <audio
+            id="pieces"
+            aria-label="Steinmotive und Combo"
+            controls
+            preload="metadata"
+            src="/check/m5-mit-steinmotiven.mp3"
+          ></audio>
+          <p>
+            Das T antwortet ab 2,25 s, das Quadrat ab 13,50 s. Bei 6,67 s hörst du die 4 + 4-Combo
+            in beiden Fassungen. Beim Wechsel beginnt die Passage von vorn.
+          </p>
+        </div>
+        <div class="track">
+          <h3>Pause und Spielende <small>19 s</small></h3>
+          <audio
+            aria-label="Pause und Spielende"
+            controls
+            preload="metadata"
+            src="/check/m4-partie.mp3"
+          ></audio>
+          <p>
+            Pause bei 7 s, weiter bei 10,5 s, Spielende ab 15,1 s. Bleibt die Melodie
+            zusammenhängend? Hörst du einen Sprung oder ein Knacken?
+          </p>
+        </div>
+        <a class="next" href="#notizen">Zum Feedback →</a>
+      </section>
+      <section id="notizen" class="page" hidden>
+        <h2>Was ist dir aufgefallen?</h2>
+        <p>
+          Markiere nur, was du ausprobiert hast. Die Notizen bleiben auf diesem Gerät. Du kannst
+          auch direkt im Chat antworten.
+        </p>
+        <label for="device">Handy und Browser</label>
+        <input id="device" maxlength="160" placeholder="Modell und Browser" />
+        <div id="checks"></div>
+        <label for="notes">Dein Eindruck</label>
+        <textarea
+          id="notes"
+          rows="3"
+          placeholder="Wann bist du aus dem Flow gekommen? Was hat sich besonders gut angefühlt?"
+        ></textarea>
+        <button id="copy">Feedback kopieren</button>
+        <p role="status" id="status"></p>
+        <textarea
+          id="report"
+          aria-label="Feedback zum Kopieren"
+          rows="9"
+          readonly
+          hidden
+        ></textarea>
+      </section>
+      <footer>Lokaler Spieltest · M6<span>Keine automatische Übermittlung</span></footer>
+    </main>
+  </body>
+</html>

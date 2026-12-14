@@ -10,6 +10,8 @@ export function installCanvasContext(): void {
         fillRect: () => {},
         strokeStyle: '#000',
         lineWidth: 1,
+        rect: () => {},
+        clip: () => {},
         beginPath: () => {},
         moveTo: () => {},
         lineTo: () => {},

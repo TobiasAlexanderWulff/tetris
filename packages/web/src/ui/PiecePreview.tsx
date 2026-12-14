@@ -1,13 +1,24 @@
 import { TETROMINO_SHAPES, type TetrominoId } from '@tetris/core';
+import { facets } from '../renderer/tiles';
 import { pieceColor, type Palette } from '../renderer/colors';
 
-/** A small bevel echoes the canvas blocks without increasing the SVG bounds. */
-export function PreviewCell({ x, y, color }: { x: number; y: number; color: string }): JSX.Element {
+/** Render the board facets inside a crisp 20-unit preview cell. */
+export function PreviewCell({
+  x,
+  y,
+  color,
+  contrast,
+}: {
+  x: number;
+  y: number;
+  color: string;
+  contrast?: boolean;
+}): JSX.Element {
   return (
     <g transform={`translate(${x * 20} ${y * 20})`}>
-      <rect x=".65" y=".65" width="18.7" height="18.7" rx="1.7" fill={color} />
-      <path d="M2 3h16" stroke="#fff" strokeOpacity=".36" strokeWidth="2" />
-      <path d="M2 17h16" stroke="#090724" strokeOpacity=".22" strokeWidth="2" />
+      <rect x=".5" y=".5" width="19" height="19" fill={color} />
+      {!contrast &&
+        facets(color).map(([fill, d]) => <path key={d} transform="scale(.5)" fill={fill} d={d} />)}
     </g>
   );
 }
@@ -37,7 +48,13 @@ export function PiecePreview({
     >
       <title>{id}</title>
       {cells.map((cell, index) => (
-        <PreviewCell key={index} x={cell.x + x} y={cell.y + y} color={pieceColor(id, palette)} />
+        <PreviewCell
+          key={index}
+          x={cell.x + x}
+          y={cell.y + y}
+          contrast={palette.highContrast}
+          color={pieceColor(id, palette)}
+        />
       ))}
     </svg>
   );
